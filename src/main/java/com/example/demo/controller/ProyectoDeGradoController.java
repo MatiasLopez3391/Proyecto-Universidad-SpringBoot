@@ -1,0 +1,40 @@
+package com.example.demo.controller;
+
+import com.example.demo.model.ProyectoDeGrado;
+import com.example.demo.service.ProyectoDeGradoService;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Controlador REST para la entidad {@link ProyectoDeGrado}.
+ *
+ * <p>Expone los seis endpoints CRUD heredados de {@link BaseControllerImpl}
+ * bajo la ruta base {@code /api/v1/proyectos-de-grado}:</p>
+ * <ul>
+ *   <li>{@code GET    /api/v1/proyectos-de-grado}       — listar todos</li>
+ *   <li>{@code GET    /api/v1/proyectos-de-grado/page}  — listar paginado</li>
+ *   <li>{@code GET    /api/v1/proyectos-de-grado/{id}}  — obtener por ID</li>
+ *   <li>{@code POST   /api/v1/proyectos-de-grado}       — crear nuevo</li>
+ *   <li>{@code PUT    /api/v1/proyectos-de-grado/{id}}  — actualizar</li>
+ *   <li>{@code DELETE /api/v1/proyectos-de-grado/{id}}  — eliminar</li>
+ * </ul>
+ *
+ * @author Matías López
+ * @version 1.0
+ * @since 2026
+ * @see BaseControllerImpl
+ * @see ProyectoDeGradoService
+ */
+@RestController
+@RequestMapping(path = "api/v1/proyectos-de-grado")
+public class ProyectoDeGradoController
+        extends BaseControllerImpl<ProyectoDeGrado, Long, ProyectoDeGradoService> {
+
+    /**
+     * Constructor que inyecta el servicio de {@link ProyectoDeGrado}.
+     *
+     * @param service servicio de negocio para la entidad ProyectoDeGrado
+     */
+    public ProyectoDeGradoController(ProyectoDeGradoService service) {
+        super(service);
+    }
+}

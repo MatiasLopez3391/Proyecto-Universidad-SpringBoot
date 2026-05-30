@@ -1,0 +1,37 @@
+package com.example.demo.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
+import lombok.*;
+
+/**
+ * Representa la Recopilación consolidada de los datos recolectados.
+ *
+ * <p>Filtra y prioriza la información de {@link RecoleccionDeInformacion},
+ * destacando los datos con mayor favorabilidad y mayor urgencia.</p>
+ *
+ * <p><b>Relaciones:</b></p>
+ * <ul>
+ *   <li>{@code OneToOne} con {@link RecoleccionDeInformacion} (dueño de la FK).</li>
+ * </ul>
+ *
+ * @author Matías López
+ * @version 1.0
+ * @since 2026
+ */
+@Entity @Table(name = "recopilacion")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+public class Recopilacion extends Base {
+
+    /** Datos con mayor consenso o apoyo entre los relevados. */
+    private String datosMayorFavorabilidad;
+
+    /** Datos que requieren atención o intervención más inmediata. */
+    private String datosMayorUrgencia;
+
+    /** Proceso de recolección del cual provienen estos datos. */
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recoleccion_id")
+    @JsonIgnore
+    private RecoleccionDeInformacion recoleccion;
+}

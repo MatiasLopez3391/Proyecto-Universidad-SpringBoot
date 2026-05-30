@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+build/
+
+# IntelliJ
+.idea/
+*.iml
+*.iws
+out/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

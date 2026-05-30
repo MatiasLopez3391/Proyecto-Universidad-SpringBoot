@@ -1,0 +1,536 @@
+import { useState } from 'react';
+import GenericCRUD from './components/GenericCRUD';
+import Landing from './components/Landing';
+import {
+  universidadService, estudianteService, personalDocenteService,
+  proyectoDeGradoService, ejecucionService, regionService,
+  problemasService, necesidadesService, solucionesService,
+  resultadosService, recoleccionService, recopilacionService, interfazService
+} from './services/api';
+
+const SECTIONS = [
+  {
+    group: 'Entidades Principales',
+    items: [
+      {
+        key: 'universidad', label: 'Universidades', icon: '🏛️', service: universidadService,
+        bg: 'https://images.unsplash.com/photo-1592280771190-3e2e4d571952?w=1200&q=80',
+        fields: [
+          { name: 'cunaDelConocimiento', label: 'Cuna del Conocimiento' },
+          { name: 'diferentesCarreras',  label: 'Carreras' },
+          { name: 'privada',             label: 'Privada' },
+          { name: 'publica',             label: 'Pública' },
+        ]
+      },
+      {
+        key: 'estudiante', label: 'Estudiantes', icon: '📖', service: estudianteService,
+        bg: 'https://picsum.photos/seed/estudiantes/1200/400',
+        fields: [
+          { name: 'nombre',          label: 'Nombre' },
+          { name: 'apellido',        label: 'Apellido' },
+          { name: 'aspiranteAGrado', label: 'Aspirante a Grado', type: 'number' },
+        ]
+      },
+      {
+        key: 'docente', label: 'Personal Docente', icon: '🎓', service: personalDocenteService,
+        bg: 'https://images.unsplash.com/photo-1544531585-9847b68c8c86?w=1200&q=80',
+        fields: [
+          { name: 'nombre',       label: 'Nombre' },
+          { name: 'apellido',     label: 'Apellido' },
+          { name: 'conocimiento', label: 'Conocimiento' },
+          { name: 'experiencia',  label: 'Experiencia' },
+          { name: 'trayectoria',  label: 'Trayectoria (años)', type: 'number' },
+        ]
+      },
+      {
+        key: 'proyecto', label: 'Proyectos de Grado', icon: '📜', service: proyectoDeGradoService,
+        bg: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1200&q=80',
+        fields: [
+          { name: 'titulo',             label: 'Título' },
+          { name: 'objetivo',           label: 'Objetivo' },
+          { name: 'alcance',            label: 'Alcance' },
+          { name: 'costo',              label: 'Costo', type: 'number' },
+          { name: 'tiempoDeRealizacion',label: 'Tiempo (meses)', type: 'number' },
+          { name: 'planDeProyecto',     label: 'Plan de Proyecto' },
+          { name: 'viabilidad',         label: 'Viabilidad (1-10)', type: 'number' },
+        ]
+      },
+      {
+        key: 'ejecucion', label: 'Ejecuciones', icon: '⚙️', service: ejecucionService,
+        bg: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&q=80',
+        fields: [
+          { name: 'proyectoDeGradoTerminado', label: 'Estado del Proyecto' },
+          { name: 'recursosDisponibles',      label: 'Recursos Disponibles', type: 'number' },
+        ]
+      },
+    ]
+  },
+  {
+    group: 'Contexto Social',
+    items: [
+      {
+        key: 'region', label: 'Regiones', icon: '🗺️', service: regionService,
+        bg: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=1200&q=80',
+        fields: [
+          { name: 'aspectosSocioCulturales', label: 'Aspectos Socioculturales' },
+          { name: 'nivelGrupal',             label: 'Nivel Grupal' },
+          { name: 'nivelPersonal',           label: 'Nivel Personal' },
+          { name: 'parteEspecificaDelPais',  label: 'Parte del País' },
+        ]
+      },
+      {
+        key: 'problemas', label: 'Problemas', icon: '⚡', service: problemasService,
+        bg: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=1200&q=80',
+        fields: [
+          { name: 'definir', label: 'Definición del Problema' },
+        ]
+      },
+      {
+        key: 'necesidades', label: 'Necesidades', icon: '🔍', service: necesidadesService,
+        bg: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=1200&q=80',
+        fields: [
+          { name: 'definir', label: 'Definición de la Necesidad' },
+        ]
+      },
+    ]
+  },
+  {
+    group: 'Información y Resultados',
+    items: [
+      {
+        key: 'recoleccion', label: 'Recolección', icon: '📊', service: recoleccionService,
+        bg: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&q=80',
+        fields: [
+          { name: 'datosDeLosAfectados',               label: 'Datos de Afectados' },
+          { name: 'datosDeLosDirectamenteInteresados', label: 'Datos de Interesados' },
+        ]
+      },
+      {
+        key: 'recopilacion', label: 'Recopilación', icon: '🗂️', service: recopilacionService,
+        bg: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1200&q=80',
+        fields: [
+          { name: 'datosMayorFavorabilidad', label: 'Mayor Favorabilidad' },
+          { name: 'datosMayorUrgencia',      label: 'Mayor Urgencia' },
+        ]
+      },
+      {
+        key: 'interfaz', label: 'Interfaz de Ingreso', icon: '💻', service: interfazService,
+        bg: 'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=1200&q=80',
+        fields: [
+          { name: 'comentariosAbiertosEnLinea', label: 'Comentarios en Línea' },
+          { name: 'formularioEnLinea',          label: 'Formulario en Línea' },
+          { name: 'plataformaDeSoftware',       label: 'Plataforma de Software' },
+        ]
+      },
+      {
+        key: 'soluciones', label: 'Soluciones', icon: '💡', service: solucionesService,
+        bg: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=1200&q=80',
+        fields: [
+          { name: 'alternativas', label: 'Alternativas' },
+        ]
+      },
+      {
+        key: 'resultados', label: 'Resultados', icon: '📈', service: resultadosService,
+        bg: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&q=80',
+        fields: [
+          { name: 'implementacionFinalizada',                   label: 'Implementación Finalizada' },
+          { name: 'efectosPositivosYNegativos',                 label: 'Efectos (+/-)', type: 'number' },
+          { name: 'medidasDeSatisfaccionDeDiferentesAspectos',  label: 'Satisfacción', type: 'number' },
+        ]
+      },
+    ]
+  }
+];
+
+const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #e8f4fd;
+    --sky2: #d0eaf8;
+    --sky3: #b8dff3;
+    --ice: #f0f8ff;
+    --white: #ffffff;
+    --diamond: #f7fbff;
+    --accent: #4a90d9;
+    --accent2: #2c6fad;
+    --accent3: #6baed6;
+    --text: #1a3a5c;
+    --text2: #4a6880;
+    --text3: #7a9ab0;
+    --border: rgba(74,144,217,0.18);
+    --shadow: 0 4px 24px rgba(44,111,173,0.10);
+    --shadow2: 0 8px 40px rgba(44,111,173,0.16);
+    --radius: 16px;
+    --radius2: 10px;
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-body: 'Jost', 'Segoe UI', sans-serif;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--ice);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .app-shell { display: flex; min-height: 100vh; }
+
+  /* === SIDEBAR === */
+  .sidebar {
+    width: 260px;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #1a3a5c 0%, #1d4e7a 60%, #2c6fad 100%);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 28px 22px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+  }
+  .sidebar-logo-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    color: #e8f4fd;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+  }
+  .sidebar-logo-sub {
+    font-size: 11px;
+    color: rgba(232,244,253,0.55);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .sidebar-group-label {
+    padding: 18px 22px 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: rgba(232,244,253,0.40);
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: rgba(232,244,253,0.75);
+    border-left: 3px solid transparent;
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+  .sidebar-item:hover {
+    color: #e8f4fd;
+    background: rgba(255,255,255,0.07);
+    border-left-color: rgba(107,174,214,0.5);
+  }
+  .sidebar-item.active {
+    color: #e8f4fd;
+    background: rgba(255,255,255,0.12);
+    border-left-color: #6baed6;
+    font-weight: 500;
+  }
+  .sidebar-item-icon { font-size: 15px; width: 20px; text-align: center; }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 22px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 10.5px;
+    color: rgba(232,244,253,0.28);
+    letter-spacing: 0.5px;
+  }
+
+  /* === MAIN CONTENT === */
+  .main-content { flex: 1; overflow-y: auto; }
+
+  /* === HEADER BANNER === */
+  .section-banner {
+    height: 180px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 32px 24px;
+    flex-shrink: 0;
+  }
+  .section-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(26,58,92,0.30) 0%, rgba(26,58,92,0.72) 100%);
+  }
+  .section-banner-content { position: relative; z-index: 1; }
+  .section-banner-title {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 300;
+    color: #fff;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .section-banner-sub {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* === CRUD CONTAINER === */
+  .crud-container { padding: 28px 32px; }
+
+  /* === TOP BAR === */
+  .crud-topbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 20px;
+  }
+
+  /* === BUTTONS === */
+  .btn {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--accent2);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(44,111,173,0.25);
+  }
+  .btn-primary:hover { background: #235d94; box-shadow: 0 4px 16px rgba(44,111,173,0.35); transform: translateY(-1px); }
+  .btn-edit {
+    background: var(--sky2);
+    color: var(--accent2);
+    border: 1px solid var(--sky3);
+    margin-right: 6px;
+  }
+  .btn-edit:hover { background: var(--sky3); border-color: var(--accent3); }
+  .btn-delete {
+    background: rgba(74,144,217,0.08);
+    color: #a04060;
+    border: 1px solid rgba(160,64,96,0.18);
+  }
+  .btn-delete:hover { background: rgba(160,64,96,0.10); border-color: rgba(160,64,96,0.35); }
+  .btn-cancel {
+    background: var(--sky);
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .btn-cancel:hover { background: var(--sky2); }
+
+  /* === TABLE === */
+  .table-wrap {
+    background: var(--white);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: linear-gradient(90deg, #1a3a5c, #2c6fad); }
+  th {
+    padding: 13px 18px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(232,244,253,0.90);
+  }
+  td { padding: 12px 18px; font-size: 13.5px; color: var(--text); border-bottom: 1px solid var(--sky); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--diamond); }
+
+  /* === ID BADGE === */
+  .id-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    background: var(--sky2);
+    color: var(--accent2);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  /* === EMPTY STATE === */
+  .empty-state {
+    text-align: center;
+    padding: 48px;
+    color: var(--text3);
+    font-size: 14px;
+    font-style: italic;
+  }
+
+  /* === ERROR BANNER === */
+  .error-banner {
+    padding: 12px 18px;
+    background: rgba(160,64,96,0.07);
+    border: 1px solid rgba(160,64,96,0.20);
+    border-radius: var(--radius2);
+    color: #8c2040;
+    font-size: 13px;
+    margin-bottom: 18px;
+  }
+
+  /* === LOADING === */
+  .loading { text-align: center; padding: 48px; color: var(--text3); font-size: 14px; }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(26,58,92,0.35);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-box {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 32px 36px;
+    width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow2);
+    border: 1px solid var(--border);
+    animation: modalIn 0.22s ease;
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform:translateY(12px) scale(0.98); }
+    to   { opacity:1; transform:translateY(0) scale(1); }
+  }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+  .form-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--radius2);
+    border: 1px solid var(--sky3);
+    background: var(--diamond);
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .form-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(74,144,217,0.12);
+    background: var(--white);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+`;
+
+export default function App() {
+  const [screen, setScreen] = useState('landing'); // 'landing' | 'app'
+  const [active, setActive] = useState(SECTIONS[0].items[0].key);
+
+  const allItems = SECTIONS.flatMap(s => s.items);
+  const current = allItems.find(i => i.key === active);
+
+  if (screen === 'landing') {
+    return (
+        <>
+          <style>{CSS}</style>
+          <Landing onEnter={() => setScreen('app')} />
+        </>
+    );
+  }
+
+  return (
+      <>
+        <style>{CSS}</style>
+        <div className="app-shell">
+          <aside className="sidebar">
+            <div className="sidebar-logo">
+              <div className="sidebar-logo-title">Sistema Universidad</div>
+              <div className="sidebar-logo-sub">Gestión Académica</div>
+            </div>
+            {SECTIONS.map(section => (
+                <div key={section.group}>
+                  <div className="sidebar-group-label">{section.group}</div>
+                  {section.items.map(item => (
+                      <div
+                          key={item.key}
+                          className={`sidebar-item ${active === item.key ? 'active' : ''}`}
+                          onClick={() => setActive(item.key)}
+                      >
+                        <span className="sidebar-item-icon">{item.icon}</span>
+                        {item.label}
+                      </div>
+                  ))}
+                </div>
+            ))}
+            <div className="sidebar-footer">Spring Boot · H2 · React</div>
+          </aside>
+
+          <main className="main-content">
+            {current && (
+                <>
+                  <div
+                      className="section-banner"
+                      style={{ backgroundImage: `url(${current.bg})` }}
+                  >
+                    <div className="section-banner-content">
+                      <div className="section-banner-title">{current.icon} {current.label}</div>
+                      <div className="section-banner-sub">Gestión de registros</div>
+                    </div>
+                  </div>
+                  <GenericCRUD
+                      key={current.key}
+                      title={current.label}
+                      service={current.service}
+                      fields={current.fields}
+                  />
+                </>
+            )}
+          </main>
+        </div>
+      </>
+  );
+}

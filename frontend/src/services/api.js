@@ -1,0 +1,26 @@
+import axios from 'axios';
+
+const BASE_URL = '/api/v1';
+
+// Función genérica para crear un servicio CRUD para cada entidad
+const createService = (endpoint) => ({
+  getAll:    ()         => axios.get(`${BASE_URL}/${endpoint}`),
+  getById:   (id)       => axios.get(`${BASE_URL}/${endpoint}/${id}`),
+  create:    (data)     => axios.post(`${BASE_URL}/${endpoint}`, data),
+  update:    (id, data) => axios.put(`${BASE_URL}/${endpoint}/${id}`, data),
+  remove:    (id)       => axios.delete(`${BASE_URL}/${endpoint}/${id}`),
+});
+
+export const universidadService        = createService('universidades');
+export const estudianteService         = createService('estudiantes');
+export const personalDocenteService    = createService('personal-docente');
+export const proyectoDeGradoService    = createService('proyectos-de-grado');
+export const ejecucionService          = createService('ejecuciones');
+export const regionService             = createService('regiones');
+export const problemasService          = createService('problemas');
+export const necesidadesService        = createService('necesidades');
+export const solucionesService         = createService('soluciones');
+export const resultadosService         = createService('resultados');
+export const recoleccionService        = createService('recolecciones');
+export const recopilacionService       = createService('recopilaciones');
+export const interfazService           = createService('interfaces-ingreso');
