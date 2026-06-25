@@ -162,6 +162,10 @@ Garantiza que Hibernate cree las tablas **antes** de que Spring ejecute el `data
 
 ---
 
+## Diagrama UML
+<img width="1085" height="702" alt="universidad" src="https://github.com/user-attachments/assets/79c093df-da47-48f6-9b62-407431a1a292" />
+
+
 ## Autor
 
 **Matías López**  
