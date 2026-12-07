@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.model.Base;
 import com.example.demo.service.BaseService;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -111,9 +112,9 @@ public abstract class BaseControllerImpl<E extends Base, ID extends Serializable
      * Devuelve 200 OK con la entidad actualizada, o 400 si hay error.
      */
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable ID id, @RequestBody E entity) {
+    public ResponseEntity<?> update(@PathVariable ID id, @RequestBody JsonNode cambios) {
         try {
-            return ResponseEntity.status(HttpStatus.OK).body(servicio.update(id, entity));
+            return ResponseEntity.status(HttpStatus.OK).body(servicio.update(id, cambios));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("{\"error\":\"" + e.getMessage() + "\"}");

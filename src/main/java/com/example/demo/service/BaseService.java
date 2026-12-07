@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import com.example.demo.model.Base;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.io.Serializable;
@@ -62,16 +63,16 @@ public interface BaseService<E extends Base, ID extends Serializable> {
     /**
      * Actualiza un registro existente con los nuevos datos provistos.
      *
-     * <p>La implementación base recupera el registro por {@code id},
-     * asigna ese mismo {@code id} a la entidad recibida y la persiste,
-     * reemplazando todos sus campos.</p>
+     * <p>Solo se modifican los campos presentes en {@code cambios}.
+     * Los que no vienen en el JSON, incluidas las relaciones, conservan
+     * su valor actual. El {@code id} nunca se modifica.</p>
      *
-     * @param id     identificador del registro a actualizar
-     * @param entity entidad con los nuevos valores
+     * @param id      identificador del registro a actualizar
+     * @param cambios JSON con los campos a modificar
      * @return la entidad actualizada
      * @throws Exception si el registro no existe o falla la persistencia
      */
-    E update(ID id, E entity) throws Exception;
+    E update(ID id, JsonNode cambios) throws Exception;
 
     /**
      * Elimina un registro por su identificador único.

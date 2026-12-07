@@ -2,7 +2,11 @@ package com.example.demo.service;
 
 import com.example.demo.model.Base;
 import com.example.demo.repository.BaseRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.io.Serializable;
@@ -47,6 +51,17 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      */
     protected BaseServiceImpl(BaseRepository<E, ID> baseRepository) {
         this.baseRepository = baseRepository;
+    }
+
+    /**
+     * Conversor JSON de Spring, usado para aplicar actualizaciones parciales.
+     * Se inyecta por setter para no cambiar el constructor de las subclases.
+     */
+    protected ObjectMapper objectMapper;
+
+    @Autowired
+    public void setObjectMapper(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
     /** {@inheritDoc} */
@@ -99,16 +114,21 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
 
     /**
      * {@inheritDoc}
-     * Recupera el registro existente, asigna su {@code id} a la entidad
-     * recibida y la persiste reemplazando todos sus campos.
+     * Recupera el registro existente y le aplica solo los campos que
+     * vienen en el JSON, con {@code readerForUpdating} de Jackson.
+     * Así, editar desde un formulario que no muestra las relaciones
+     * no las borra.
      */
     @Override
     @Transactional
-    public E update(ID id, E entity) throws Exception {
+    public E update(ID id, JsonNode cambios) throws Exception {
         try {
             E existing = findById(id);
-            entity.setId(existing.getId());
-            return baseRepository.save(entity);
+            if (cambios instanceof ObjectNode objeto) {
+                objeto.remove("id");
+            }
+            objectMapper.readerForUpdating(existing).readValue(cambios);
+            return baseRepository.save(existing);
         } catch (Exception e) {
             throw new Exception(e.getMessage());
         }
