@@ -8,9 +8,9 @@ import com.example.demo.repository.BaseRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import jakarta.transaction.Transactional;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,8 +27,9 @@ import java.util.List;
  * Cada servicio concreto (ej. {@code EstudianteServiceImpl}) extiende esta
  * clase e inyecta su repositorio específico mediante el constructor.</p>
  *
- * <p>Todos los métodos están anotados con {@code @Transactional}: si algo
- * falla dentro de la transacción, se ejecuta un rollback automático.</p>
+ * <p>Todos los métodos usan {@code @Transactional(rollbackFor = Exception.class)}
+ * de Spring: si algo falla, incluso con una excepción comprobada, se deshacen
+ * todos los cambios de la transacción.</p>
  *
  * <p>Los errores de acceso a datos se capturan y se relanza una
  * {@link Exception} con el mensaje original, dejando que el controlador
@@ -74,7 +75,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
 
     /** {@inheritDoc} */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public List<E> findAll() throws Exception {
         try {
             return baseRepository.findAll();
@@ -85,7 +86,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
 
     /** {@inheritDoc} */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Page<E> findAll(Pageable pageable) throws Exception {
         try {
             return baseRepository.findAll(pageable);
@@ -99,7 +100,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * Lanza una excepción descriptiva si el {@code id} no existe.
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public E findById(ID id) throws Exception {
         try {
             return baseRepository.findById(id)
@@ -111,7 +112,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
 
     /** {@inheritDoc} */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public E save(E entity) throws Exception {
         try {
             return baseRepository.save(entity);
@@ -128,7 +129,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * no las borra.
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public E update(ID id, JsonNode cambios) throws Exception {
         try {
             E existing = findById(id);
@@ -151,7 +152,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * porque borrarlas podría dejar registros huérfanos.
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public boolean delete(ID id) throws Exception {
         try {
             E entidad = baseRepository.findById(id).orElse(null);
