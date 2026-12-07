@@ -8,6 +8,11 @@ import com.example.demo.repository.BaseRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.PersistenceContext;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.io.Serializable;
 import java.lang.reflect.Field;
+import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -73,6 +79,10 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         this.objectMapper = objectMapper;
     }
 
+    /** Acceso directo a JPA, usado para buscar las entidades relacionadas. */
+    @PersistenceContext
+    protected EntityManager entityManager;
+
     /** {@inheritDoc} */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -115,6 +125,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Transactional(rollbackFor = Exception.class)
     public E save(E entity) throws Exception {
         try {
+            resolverRelaciones(entity);
             return baseRepository.save(entity);
         } catch (Exception e) {
             throw new Exception(e.getMessage());
@@ -137,6 +148,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
                 objeto.remove("id");
             }
             objectMapper.readerForUpdating(existing).readValue(cambios);
+            resolverRelaciones(existing);
             return baseRepository.save(existing);
         } catch (Exception e) {
             throw new Exception(e.getMessage());
@@ -175,6 +187,64 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         } catch (Exception e) {
             throw new Exception(e.getMessage());
         }
+    }
+
+    /**
+     * Reemplaza las relaciones recibidas en el JSON por las entidades reales.
+     *
+     * <p>El frontend envía cada relación como {@code {"id": 2}}. Este método
+     * busca esa entidad en la base para guardarla bien y devolverla con su
+     * etiqueta. Si el id no existe, lanza un error claro en lugar del error
+     * de clave foránea de la base.</p>
+     *
+     * @param entidad registro a punto de guardarse
+     */
+    private void resolverRelaciones(Object entidad) throws Exception {
+        for (Class<?> clase = entidad.getClass(); clase != null; clase = clase.getSuperclass()) {
+            for (Field campo : clase.getDeclaredFields()) {
+                boolean individual = campo.isAnnotationPresent(ManyToOne.class)
+                        || (campo.isAnnotationPresent(OneToOne.class)
+                            && campo.getAnnotation(OneToOne.class).mappedBy().isEmpty());
+                boolean multiple = campo.isAnnotationPresent(ManyToMany.class)
+                        && campo.getAnnotation(ManyToMany.class).mappedBy().isEmpty();
+                if (!individual && !multiple) {
+                    continue;
+                }
+                campo.setAccessible(true);
+                Object valor = campo.get(entidad);
+                if (valor == null) {
+                    continue;
+                }
+                if (individual) {
+                    campo.set(entidad, buscarRelacionada(campo, valor, campo.getType()));
+                } else {
+                    Class<?> tipoElemento = (Class<?>) ((ParameterizedType) campo.getGenericType())
+                            .getActualTypeArguments()[0];
+                    List<Object> resueltas = new ArrayList<>();
+                    for (Object elemento : (Collection<?>) valor) {
+                        resueltas.add(buscarRelacionada(campo, elemento, tipoElemento));
+                    }
+                    campo.set(entidad, resueltas);
+                }
+            }
+        }
+    }
+
+    /** Devuelve la entidad real para una referencia recibida como {@code {"id": n}}. */
+    private Object buscarRelacionada(Field campo, Object referencia, Class<?> tipo) throws Exception {
+        if (entityManager.contains(referencia)) {
+            return referencia;
+        }
+        String nombreCampo = campo.getName().replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase();
+        Long id = ((Base) referencia).getId();
+        if (id == null) {
+            throw new Exception("Falta el id en el campo " + nombreCampo + ".");
+        }
+        Object encontrada = entityManager.find(tipo, id);
+        if (encontrada == null) {
+            throw new Exception("No existe el registro con id " + id + " indicado en el campo " + nombreCampo + ".");
+        }
+        return encontrada;
     }
 
     /**

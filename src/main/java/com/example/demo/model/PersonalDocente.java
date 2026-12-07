@@ -58,4 +58,9 @@ public class PersonalDocente extends Base {
     @ManyToMany(mappedBy = "docentes", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<EjecucionDelProyecto> ejecuciones;
+
+    @Override
+    public String getEtiqueta() {
+        return nombre + " " + apellido;
+    }
 }

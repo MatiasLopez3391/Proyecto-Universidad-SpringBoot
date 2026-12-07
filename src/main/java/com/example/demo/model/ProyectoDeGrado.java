@@ -63,4 +63,9 @@ public class ProyectoDeGrado extends Base {
     @OneToOne
     @JoinColumn(name = "soluciones_id")
     private Soluciones soluciones;
+
+    @Override
+    public String getEtiqueta() {
+        return titulo;
+    }
 }

@@ -29,6 +29,10 @@ const SECTIONS = [
           { name: 'nombre',          label: 'Nombre' },
           { name: 'apellido',        label: 'Apellido' },
           { name: 'aspiranteAGrado', label: 'Aspirante a Grado', type: 'number' },
+          { name: 'universidad', label: 'Universidad', relacion: universidadService },
+          { name: 'docente', label: 'Docente', relacion: personalDocenteService },
+          { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
+          { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService },
         ]
       },
       {
@@ -40,6 +44,7 @@ const SECTIONS = [
           { name: 'conocimiento', label: 'Conocimiento' },
           { name: 'experiencia',  label: 'Experiencia' },
           { name: 'trayectoria',  label: 'Trayectoria (años)', type: 'number' },
+          { name: 'universidad', label: 'Universidad', relacion: universidadService },
         ]
       },
       {
@@ -53,6 +58,7 @@ const SECTIONS = [
           { name: 'tiempoDeRealizacion',label: 'Tiempo (meses)', type: 'number' },
           { name: 'planDeProyecto',     label: 'Plan de Proyecto' },
           { name: 'viabilidad',         label: 'Viabilidad (1-10)', type: 'number' },
+          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService },
         ]
       },
       {
@@ -61,6 +67,8 @@ const SECTIONS = [
         fields: [
           { name: 'proyectoDeGradoTerminado', label: 'Estado del Proyecto' },
           { name: 'recursosDisponibles',      label: 'Recursos Disponibles', type: 'number' },
+          { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
+          { name: 'docentes', label: 'Docentes', relacion: personalDocenteService, multiple: true },
         ]
       },
     ]
@@ -83,6 +91,7 @@ const SECTIONS = [
         bg: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=1200&q=80',
         fields: [
           { name: 'definir', label: 'Definición del Problema' },
+          { name: 'region', label: 'Región', relacion: regionService },
         ]
       },
       {
@@ -90,6 +99,9 @@ const SECTIONS = [
         bg: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=1200&q=80',
         fields: [
           { name: 'definir', label: 'Definición de la Necesidad' },
+          { name: 'region', label: 'Región', relacion: regionService },
+          { name: 'problema', label: 'Problema', relacion: problemasService },
+          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService },
         ]
       },
     ]
@@ -111,6 +123,7 @@ const SECTIONS = [
         fields: [
           { name: 'datosMayorFavorabilidad', label: 'Mayor Favorabilidad' },
           { name: 'datosMayorUrgencia',      label: 'Mayor Urgencia' },
+          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService },
         ]
       },
       {
@@ -120,6 +133,7 @@ const SECTIONS = [
           { name: 'comentariosAbiertosEnLinea', label: 'Comentarios en Línea' },
           { name: 'formularioEnLinea',          label: 'Formulario en Línea' },
           { name: 'plataformaDeSoftware',       label: 'Plataforma de Software' },
+          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService },
         ]
       },
       {
@@ -136,6 +150,8 @@ const SECTIONS = [
           { name: 'implementacionFinalizada',                   label: 'Implementación Finalizada' },
           { name: 'efectosPositivosYNegativos',                 label: 'Efectos (+/-)', type: 'number' },
           { name: 'medidasDeSatisfaccionDeDiferentesAspectos',  label: 'Satisfacción', type: 'number' },
+          { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService },
+          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService },
         ]
       },
     ]
@@ -451,6 +467,8 @@ const CSS = `
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
+  select.form-input[multiple] { min-height: 110px; padding: 6px 8px; }
+  .form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
   .form-input:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(74,144,217,0.12);

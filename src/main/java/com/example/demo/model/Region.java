@@ -52,4 +52,9 @@ public class Region extends Base {
     @OneToMany(mappedBy = "region", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Problemas> problemas;
+
+    @Override
+    public String getEtiqueta() {
+        return parteEspecificaDelPais;
+    }
 }

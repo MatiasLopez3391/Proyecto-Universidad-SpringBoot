@@ -39,4 +39,9 @@ public class Problemas extends Base {
     @OneToMany(mappedBy = "problema", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Necesidades> necesidades;
+
+    @Override
+    public String getEtiqueta() {
+        return recortar(definir);
+    }
 }

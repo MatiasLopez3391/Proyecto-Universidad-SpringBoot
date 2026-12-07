@@ -1,5 +1,6 @@
 package com.example.demo.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
@@ -60,6 +61,15 @@ public class EjecucionDelProyecto extends Base {
 
     /** Resultados generados al avanzar o finalizar la ejecución. */
     @Composicion("resultado")
+    // Lado inverso: se modifica desde la otra entidad.
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @OneToOne(mappedBy = "ejecucion", cascade = CascadeType.REMOVE)
     private Resultados resultados;
+
+    @Override
+    public String getEtiqueta() {
+        return proyectoDeGrado != null
+                ? "Ejecución de: " + recortar(proyectoDeGrado.getTitulo())
+                : "Ejecución " + getId();
+    }
 }

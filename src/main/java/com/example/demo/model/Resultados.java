@@ -50,4 +50,9 @@ public class Resultados extends Base {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ejecucion_id")
     private EjecucionDelProyecto ejecucion;
+
+    @Override
+    public String getEtiqueta() {
+        return recortar(implementacionFinalizada);
+    }
 }

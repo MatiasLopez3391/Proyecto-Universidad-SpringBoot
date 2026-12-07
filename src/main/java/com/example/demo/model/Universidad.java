@@ -51,4 +51,9 @@ public class Universidad extends Base {
     @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Estudiante> listaEstudiantes;
+
+    @Override
+    public String getEtiqueta() {
+        return cunaDelConocimiento;
+    }
 }

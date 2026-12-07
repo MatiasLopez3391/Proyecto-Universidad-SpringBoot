@@ -50,4 +50,9 @@ public class RecoleccionDeInformacion extends Base {
     @OneToOne(mappedBy = "recoleccion")
     @JsonIgnore
     private InterfazIngresoInformacion interfaz;
+
+    @Override
+    public String getEtiqueta() {
+        return recortar(datosDeLosAfectados);
+    }
 }

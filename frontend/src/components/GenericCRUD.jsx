@@ -7,10 +7,14 @@ export default function GenericCRUD({ title, service, fields }) {
   const [showForm, setShowForm]   = useState(false);
   const [editing, setEditing]     = useState(null);
   const [formData, setFormData]   = useState({});
+  const [opciones, setOpciones]   = useState({});
+
+  // Campos que apuntan a otra entidad (se eligen con un desplegable).
+  const relaciones = fields.filter(f => f.relacion);
 
   const initForm = () => {
     const init = {};
-    fields.forEach(f => init[f.name] = '');
+    fields.forEach(f => init[f.name] = f.multiple ? [] : '');
     return init;
   };
 
@@ -26,13 +30,50 @@ export default function GenericCRUD({ title, service, fields }) {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  // Carga las opciones de cada desplegable: lista de {id, etiqueta}.
+  const cargarOpciones = async () => {
+    const resultado = {};
+    await Promise.all(relaciones.map(async f => {
+      try {
+        const res = await f.relacion.getAll();
+        resultado[f.name] = res.data.map(r => ({ id: r.id, etiqueta: r.etiqueta }));
+      } catch { resultado[f.name] = []; }
+    }));
+    setOpciones(resultado);
+  };
+
+  useEffect(() => { load(); cargarOpciones(); }, []);
+
+  // Valor de una celda: las relaciones llegan como {id, etiqueta}.
+  const mostrar = (f, valor) => {
+    if (valor === null || valor === undefined) return '—';
+    if (f.multiple) return valor.length ? valor.map(v => v.etiqueta).join(', ') : '—';
+    if (f.relacion) return valor.etiqueta;
+    return String(valor);
+  };
+
+  // Arma el JSON a enviar: cada relación viaja como {id} o null.
+  const armarPayload = () => {
+    const payload = { ...formData };
+    relaciones.forEach(f => {
+      const valor = formData[f.name];
+      payload[f.name] = f.multiple
+        ? valor.map(id => ({ id: Number(id) }))
+        : (valor ? { id: Number(valor) } : null);
+    });
+    return payload;
+  };
 
   const openCreate = () => { setEditing(null); setFormData(initForm()); setShowForm(true); };
   const openEdit   = (item) => {
     setEditing(item);
     const data = {};
-    fields.forEach(f => data[f.name] = item[f.name] ?? '');
+    fields.forEach(f => {
+      const valor = item[f.name];
+      if (f.multiple)      data[f.name] = (valor ?? []).map(v => String(v.id));
+      else if (f.relacion) data[f.name] = valor ? String(valor.id) : '';
+      else                 data[f.name] = valor ?? '';
+    });
     setFormData(data);
     setShowForm(true);
   };
@@ -43,13 +84,17 @@ export default function GenericCRUD({ title, service, fields }) {
   };
   const handleSubmit = async () => {
     try {
-      if (editing) await service.update(editing.id, formData);
-      else         await service.create(formData);
+      if (editing) await service.update(editing.id, armarPayload());
+      else         await service.create(armarPayload());
       setShowForm(false); load();
-    } catch { setError('Error al guardar. Verificá los datos ingresados.'); }
+    } catch (e) { setError(e.response?.data?.error ?? 'Error al guardar. Verificá los datos ingresados.'); }
   };
 
-  const displayFields = fields.slice(0, 4);
+  // En la tabla: hasta 3 campos de texto y hasta 3 relaciones.
+  const displayFields = [
+    ...fields.filter(f => !f.relacion).slice(0, 3),
+    ...relaciones.slice(0, 3),
+  ];
 
   return (
       <div className="crud-container">
@@ -82,7 +127,7 @@ export default function GenericCRUD({ title, service, fields }) {
                     <tr key={item.id}>
                       <td><span className="id-badge">{item.id}</span></td>
                       {displayFields.map(f => (
-                          <td key={f.name}>{item[f.name] !== null && item[f.name] !== undefined ? String(item[f.name]) : '—'}</td>
+                          <td key={f.name}>{mostrar(f, item[f.name])}</td>
                       ))}
                       <td>
                         <button className="btn btn-edit" onClick={() => openEdit(item)}>Editar</button>
@@ -104,13 +149,37 @@ export default function GenericCRUD({ title, service, fields }) {
                 {fields.map(f => (
                     <div key={f.name} className="form-group">
                       <label className="form-label">{f.label}</label>
-                      <input
-                          className="form-input"
-                          type={f.type || 'text'}
-                          value={formData[f.name] ?? ''}
-                          onChange={e => setFormData({...formData, [f.name]: e.target.value})}
-                          placeholder={f.label}
-                      />
+                      {f.multiple ? (
+                          <>
+                            <select
+                                className="form-input"
+                                multiple
+                                value={formData[f.name] ?? []}
+                                onChange={e => setFormData({...formData,
+                                  [f.name]: Array.from(e.target.selectedOptions, o => o.value)})}
+                            >
+                              {(opciones[f.name] ?? []).map(o => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}
+                            </select>
+                            <div className="form-hint">Ctrl + clic para elegir varios.</div>
+                          </>
+                      ) : f.relacion ? (
+                          <select
+                              className="form-input"
+                              value={formData[f.name] ?? ''}
+                              onChange={e => setFormData({...formData, [f.name]: e.target.value})}
+                          >
+                            <option value="">— Sin asignar —</option>
+                            {(opciones[f.name] ?? []).map(o => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}
+                          </select>
+                      ) : (
+                          <input
+                              className="form-input"
+                              type={f.type || 'text'}
+                              value={formData[f.name] ?? ''}
+                              onChange={e => setFormData({...formData, [f.name]: e.target.value})}
+                              placeholder={f.label}
+                          />
+                      )}
                     </div>
                 ))}
                 <div className="modal-actions">

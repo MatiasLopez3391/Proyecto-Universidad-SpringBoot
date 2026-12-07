@@ -1,5 +1,6 @@
 package com.example.demo;
 
+import com.example.demo.config.ReferenciasModule;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.hibernate6.Hibernate6Module;
 import org.springframework.context.annotation.Bean;
@@ -39,6 +40,7 @@ public class JacksonConfig {
         Hibernate6Module hibernate6Module = new Hibernate6Module();
         hibernate6Module.disable(Hibernate6Module.Feature.USE_TRANSIENT_ANNOTATION);
         mapper.registerModule(hibernate6Module);
+        mapper.registerModule(new ReferenciasModule());
         return mapper;
     }
 }
