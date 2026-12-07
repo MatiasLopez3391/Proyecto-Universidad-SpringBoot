@@ -48,11 +48,13 @@ public class PersonalDocente extends Base {
     private Universidad universidad;
 
     /** Estudiantes que este docente guía o tutora. */
-    @OneToMany(mappedBy = "docente", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
+    @OneToMany(mappedBy = "docente", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Estudiante> listaEstudiantes;
 
     /** Ejecuciones de proyectos en las que participa. */
+    @BloqueaEliminacion(singular = "ejecución de proyecto", plural = "ejecuciones de proyecto")
     @ManyToMany(mappedBy = "docentes", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<EjecucionDelProyecto> ejecuciones;

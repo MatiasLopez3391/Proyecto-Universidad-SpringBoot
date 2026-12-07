@@ -1,15 +1,22 @@
 package com.example.demo.service;
 
+import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.model.Base;
+import com.example.demo.model.BloqueaEliminacion;
 import com.example.demo.repository.BaseRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.transaction.Transactional;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.io.Serializable;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -136,19 +143,68 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
 
     /**
      * {@inheritDoc}
-     * Verifica la existencia del registro antes de intentar eliminarlo.
+     * Rechaza la eliminación si el registro todavía tiene registros asociados
+     * en algún campo marcado con {@link BloqueaEliminacion}. Por ejemplo, una
+     * universidad con estudiantes no se borra hasta reasignarlos o eliminarlos.
      */
     @Override
     @Transactional
     public boolean delete(ID id) throws Exception {
         try {
-            if (!baseRepository.existsById(id)) {
+            E entidad = baseRepository.findById(id).orElse(null);
+            if (entidad == null) {
                 return false;
             }
-            baseRepository.deleteById(id);
+            String asociados = describirAsociados(entidad);
+            if (asociados != null) {
+                throw new EntidadEnUsoException("No se puede eliminar porque tiene registros asociados: "
+                        + asociados + ". Reasígnalos o elimínalos primero.");
+            }
+            try {
+                baseRepository.delete(entidad);
+                baseRepository.flush();
+            } catch (DataIntegrityViolationException e) {
+                // Red de seguridad: una relación sin @BloqueaEliminacion que la base rechaza.
+                throw new EntidadEnUsoException("No se puede eliminar porque otros registros lo usan.");
+            }
             return true;
         } catch (Exception e) {
             throw new Exception(e.getMessage());
         }
+    }
+
+    /**
+     * Cuenta los registros asociados en los campos marcados con
+     * {@link BloqueaEliminacion}.
+     *
+     * @param entidad registro que se quiere eliminar
+     * @return un texto como {@code "2 estudiantes y 1 docente"}, o
+     *         {@code null} si no tiene registros asociados
+     */
+    private String describirAsociados(E entidad) throws IllegalAccessException {
+        Object objeto = Hibernate.unproxy(entidad);
+        List<String> partes = new ArrayList<>();
+        for (Class<?> clase = objeto.getClass(); clase != null; clase = clase.getSuperclass()) {
+            for (Field campo : clase.getDeclaredFields()) {
+                BloqueaEliminacion regla = campo.getAnnotation(BloqueaEliminacion.class);
+                if (regla == null) {
+                    continue;
+                }
+                campo.setAccessible(true);
+                Object valor = campo.get(objeto);
+                int cantidad = valor instanceof Collection<?> lista ? lista.size() : (valor == null ? 0 : 1);
+                if (cantidad > 0) {
+                    String nombre = cantidad == 1 || regla.plural().isEmpty() ? regla.singular() : regla.plural();
+                    partes.add(cantidad + " " + nombre);
+                }
+            }
+        }
+        if (partes.isEmpty()) {
+            return null;
+        }
+        if (partes.size() == 1) {
+            return partes.get(0);
+        }
+        return String.join(", ", partes.subList(0, partes.size() - 1)) + " y " + partes.get(partes.size() - 1);
     }
 }

@@ -53,11 +53,13 @@ public class EjecucionDelProyecto extends Base {
     private List<PersonalDocente> docentes;
 
     /** Estudiantes que participan en esta ejecución. */
-    @OneToMany(mappedBy = "ejecucion", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
+    @OneToMany(mappedBy = "ejecucion", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Estudiante> estudiantes;
 
     /** Resultados generados al avanzar o finalizar la ejecución. */
-    @OneToOne(mappedBy = "ejecucion", cascade = CascadeType.ALL)
+    @BloqueaEliminacion(singular = "resultado")
+    @OneToOne(mappedBy = "ejecucion")
     private Resultados resultados;
 }

@@ -34,17 +34,20 @@ public class RecoleccionDeInformacion extends Base {
     private String datosDeLosDirectamenteInteresados;
 
     /** Necesidades relevadas durante este proceso. */
-    @OneToMany(mappedBy = "recoleccion", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "necesidad", plural = "necesidades")
+    @OneToMany(mappedBy = "recoleccion", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Necesidades> necesidades;
 
     /** Resumen consolidado con los datos de mayor relevancia. */
-    @OneToOne(mappedBy = "recoleccion", cascade = CascadeType.ALL)
+    @BloqueaEliminacion(singular = "recopilación")
+    @OneToOne(mappedBy = "recoleccion")
     @JsonIgnore
     private Recopilacion recopilacion;
 
     /** Canal utilizado para el ingreso de la información. */
-    @OneToOne(mappedBy = "recoleccion", cascade = CascadeType.ALL)
+    @BloqueaEliminacion(singular = "interfaz de ingreso")
+    @OneToOne(mappedBy = "recoleccion")
     @JsonIgnore
     private InterfazIngresoInformacion interfaz;
 }

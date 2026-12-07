@@ -41,12 +41,14 @@ public class Universidad extends Base {
     private String publica;
 
     /** Docentes que pertenecen a esta universidad. */
-    @OneToMany(mappedBy = "universidad", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "docente", plural = "docentes")
+    @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<PersonalDocente> listaDocentes;
 
     /** Estudiantes matriculados en esta universidad. */
-    @OneToMany(mappedBy = "universidad", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
+    @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Estudiante> listaEstudiantes;
 }

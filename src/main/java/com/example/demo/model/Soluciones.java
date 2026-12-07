@@ -27,10 +27,12 @@ public class Soluciones extends Base {
     private String alternativas;
 
     /** Proyecto de grado que define esta solución. */
+    @BloqueaEliminacion(singular = "proyecto de grado")
     @OneToOne(mappedBy = "soluciones")
     private ProyectoDeGrado proyectoDeGrado;
 
     /** Resultados obtenidos al implementar esta solución. */
-    @OneToOne(mappedBy = "soluciones", cascade = CascadeType.ALL)
+    @BloqueaEliminacion(singular = "resultado")
+    @OneToOne(mappedBy = "soluciones")
     private Resultados resultados;
 }

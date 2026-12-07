@@ -35,7 +35,8 @@ public class Problemas extends Base {
     private Region region;
 
     /** Necesidades que surgen a partir de este problema. */
-    @OneToMany(mappedBy = "problema", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "necesidad", plural = "necesidades")
+    @OneToMany(mappedBy = "problema", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Necesidades> necesidades;
 }

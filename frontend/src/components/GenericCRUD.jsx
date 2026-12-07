@@ -39,7 +39,7 @@ export default function GenericCRUD({ title, service, fields }) {
   const handleDelete = async (id) => {
     if (!window.confirm('¿Confirmar eliminación de este registro?')) return;
     try { await service.remove(id); load(); }
-    catch { setError('Error al eliminar el registro.'); }
+    catch (e) { setError(e.response?.data?.error ?? 'Error al eliminar el registro.'); }
   };
   const handleSubmit = async () => {
     try {
