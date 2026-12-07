@@ -524,7 +524,7 @@ export default function App() {
                   ))}
                 </div>
             ))}
-            <div className="sidebar-footer">Spring Boot · H2 · React</div>
+            <div className="sidebar-footer">Spring Boot · PostgreSQL · React</div>
           </aside>
 
           <main className="main-content">
