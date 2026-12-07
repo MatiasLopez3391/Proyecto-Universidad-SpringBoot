@@ -1,3 +1,7 @@
+-- Datos de ejemplo para desarrollo y demostraciones.
+-- Se cargan solo si spring.flyway.locations incluye classpath:db/datos-ejemplo
+-- (lo hace por defecto; ver application.properties).
+
 -- 1. UNIVERSIDAD
 INSERT INTO universidad (id, cuna_del_conocimiento, diferentes_carreras, privada, publica) VALUES
                                                                                                (1, 'ITU Mendoza', 'Ingeniería en Sistemas, Administración, Diseño', 'No', 'Sí'),
@@ -85,7 +89,7 @@ INSERT INTO resultados (id, implementacion_finalizada, efectos_positivosynegativ
                                                                                                                                                                      (2, 'Parcial - version beta disponible para 50 usuarios', 8, 9, 2, 2),
                                                                                                                                                                      (3, 'Completa - sistema en produccion desde marzo 2025', 9, 9, 3, 3);
 
--- Reiniciar secuencias
+-- Los próximos registros empiezan en el id 10, para no chocar con los de ejemplo.
 ALTER TABLE universidad ALTER COLUMN id RESTART WITH 10;
 ALTER TABLE personal_docente ALTER COLUMN id RESTART WITH 10;
 ALTER TABLE proyecto_de_grado ALTER COLUMN id RESTART WITH 10;

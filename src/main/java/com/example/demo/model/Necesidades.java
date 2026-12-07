@@ -42,4 +42,9 @@ public class Necesidades extends Base {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "recoleccion_id")
     private RecoleccionDeInformacion recoleccion;
+
+    @Override
+    public String getEtiqueta() {
+        return recortar(definir);
+    }
 }

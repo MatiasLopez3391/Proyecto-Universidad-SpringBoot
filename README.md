@@ -9,7 +9,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 | Capa | Tecnología |
 |---|---|
 | Backend | Java 23 · Spring Boot 3.2.5 · Hibernate 6 · Spring Data JPA |
-| Base de datos | H2 (in-memory) |
+| Base de datos | PostgreSQL 16 (Docker) · Flyway |
 | Build | Gradle 9.3 |
 | Frontend | React 18 · Vite · Axios |
 | Estilos | CSS Variables · Google Fonts (Cormorant Garamond + Jost) |
@@ -24,6 +24,8 @@ universidad-springboot/
 ├── src/main/java/com/example/demo/
 │   ├── UniversidadApplication.java     # Punto de entrada Spring Boot
 │   ├── JacksonConfig.java              # Configuración JSON (Hibernate6Module)
+│   ├── config/ReferenciasModule.java   # Relaciones en JSON como {id, etiqueta}
+│   ├── exception/                      # Excepciones propias (EntidadEnUsoException)
 │   ├── model/                          # 13 entidades JPA
 │   │   ├── Base.java                   # Clase base con @Id autogenerado
 │   │   ├── Universidad.java
@@ -43,8 +45,11 @@ universidad-springboot/
 │   ├── service/                        # Interfaces + implementaciones de servicio
 │   └── controller/                     # Controladores REST
 ├── src/main/resources/
-│   ├── application.properties          # Configuración H2, JPA, servidor
-│   └── data.sql                        # Datos iniciales + reinicio de secuencias
+│   ├── application.properties          # Conexión a PostgreSQL, Flyway, JPA, servidor
+│   └── db/
+│       ├── migration/                  # Esquema versionado (V1__esquema_inicial.sql)
+│       └── datos-ejemplo/              # Datos de prueba (V2__datos_de_ejemplo.sql)
+├── docker-compose.yml                  # PostgreSQL para desarrollo local
 └── frontend/                           # Aplicación React (Vite)
     ├── index.html
     └── src/
@@ -65,20 +70,27 @@ universidad-springboot/
 
 - JDK 23
 - Node.js 18+
+- Docker (con Docker Compose)
 - IntelliJ IDEA (recomendado)
+
+### Base de datos
+
+```bash
+# Desde la raíz del proyecto
+docker compose up -d
+```
+
+Levanta PostgreSQL 16 en `localhost:5432` (base, usuario y contraseña: `universidad`). Los datos se guardan en un volumen de Docker y se conservan al reiniciar. Para empezar desde cero: `docker compose down -v`.
 
 ### Backend
 
 ```bash
-# Desde la raíz del proyecto
 ./gradlew bootRun
 ```
 
-El servidor queda disponible en `http://localhost:8080`.  
-La consola H2 está en `http://localhost:8080/h2-console` con los datos:
-- **JDBC URL:** `jdbc:h2:mem:universidaddb`
-- **Usuario:** `sa`
-- **Contraseña:** *(vacía)*
+Al arrancar, Flyway crea las tablas y carga los datos de ejemplo. El servidor queda disponible en `http://localhost:8080`.
+
+Para usar otra base de datos, definir las variables `DB_URL`, `DB_USUARIO` y `DB_CLAVE`. Para no cargar los datos de ejemplo: `FLYWAY_LOCATIONS=classpath:db/migration`.
 
 ### Frontend
 
@@ -136,7 +148,7 @@ Service (lógica de negocio)
      ↓
 Repository (acceso a datos — Spring Data JPA)
      ↓
-Base de datos H2 (in-memory)
+Base de datos PostgreSQL
 ```
 
 Cada capa tiene una clase/interfaz base genérica:
@@ -151,14 +163,14 @@ Las 13 entidades concretas solo necesitan extender estas bases, sin reimplementa
 
 ## Decisiones técnicas importantes
 
-### Hibernate6Module (JacksonConfig)
-Las relaciones `LAZY` de JPA generan proxies que Jackson no sabe serializar, lo que provoca `StackOverflowError` por recursión infinita en relaciones bidireccionales. Se resuelve registrando el `Hibernate6Module` globalmente en el `ObjectMapper`.
+### Relaciones en JSON como referencias (ReferenciasModule)
+Cada relación se devuelve como `{"id": 1, "etiqueta": "UNCuyo"}` en lugar de la entidad completa. Así el frontend muestra con quién está relacionado cada registro y se evitan las respuestas infinitas entre entidades que se referencian entre sí. Al guardar, el frontend envía cada relación como `{"id": n}` y el servicio la busca en la base.
 
-### data.sql + secuencias H2
-Los datos iniciales se insertan con IDs fijos. Para evitar colisiones al crear nuevos registros, al final del `data.sql` se reinician todas las secuencias con `ALTER TABLE x ALTER COLUMN id RESTART WITH 10`.
+### Eliminación segura (@BloqueaEliminacion y @Composicion)
+No se puede eliminar un registro que tiene otros asociados (por ejemplo, una universidad con estudiantes): la API responde con un mensaje que indica cuántos hay, para reasignarlos o eliminarlos primero. Las composiciones del diagrama UML (proyecto → ejecución → resultados) sí se eliminan junto con su todo.
 
-### spring.jpa.defer-datasource-initialization=true
-Garantiza que Hibernate cree las tablas **antes** de que Spring ejecute el `data.sql`, evitando errores de "tabla no encontrada".
+### Flyway en lugar de ddl-auto
+El esquema se define en scripts SQL versionados (`db/migration`) que Flyway aplica en orden. Hibernate solo valida (`ddl-auto=validate`) que las entidades coincidan con las tablas. Los datos de ejemplo están en una carpeta aparte (`db/datos-ejemplo`) para poder excluirlos. Se cargan con IDs fijos y después las secuencias se reinician en 10 para no chocar con los registros nuevos.
 
 ---
 

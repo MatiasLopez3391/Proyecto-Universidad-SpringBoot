@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.model.Base;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -67,7 +68,7 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * @param entity nuevos datos de la entidad
      * @return 200 OK con la entidad actualizada, o 400 si hay error
      */
-    ResponseEntity<?> update(@PathVariable ID id, @RequestBody E entity);
+    ResponseEntity<?> update(@PathVariable ID id, @RequestBody JsonNode cambios);
 
     /**
      * Elimina una entidad por su identificador.

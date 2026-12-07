@@ -42,12 +42,19 @@ public class Region extends Base {
     private String parteEspecificaDelPais;
 
     /** Necesidades identificadas en esta región. */
-    @OneToMany(mappedBy = "region", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "necesidad", plural = "necesidades")
+    @OneToMany(mappedBy = "region", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Necesidades> necesidades;
 
     /** Problemas identificados en esta región. */
-    @OneToMany(mappedBy = "region", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "problema", plural = "problemas")
+    @OneToMany(mappedBy = "region", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Problemas> problemas;
+
+    @Override
+    public String getEtiqueta() {
+        return parteEspecificaDelPais;
+    }
 }

@@ -48,17 +48,24 @@ public class ProyectoDeGrado extends Base {
     private int viabilidad;
 
     /** Estudiantes que trabajan en este proyecto. */
-    @OneToMany(mappedBy = "proyectoDeGrado", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
+    @OneToMany(mappedBy = "proyectoDeGrado", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Estudiante> listaEstudiantes;
 
     /** Ejecución concreta asociada a este proyecto. */
-    @OneToOne(mappedBy = "proyectoDeGrado", cascade = CascadeType.ALL)
+    @Composicion("ejecución del proyecto")
+    @OneToOne(mappedBy = "proyectoDeGrado", cascade = CascadeType.REMOVE)
     @JsonIgnore
     private EjecucionDelProyecto ejecucion;
 
     /** Solución propuesta por el proyecto. */
-    @OneToOne(cascade = CascadeType.ALL)
+    @OneToOne
     @JoinColumn(name = "soluciones_id")
     private Soluciones soluciones;
+
+    @Override
+    public String getEtiqueta() {
+        return titulo;
+    }
 }

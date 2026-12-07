@@ -48,4 +48,9 @@ public class InterfazIngresoInformacion extends Base {
     @JoinColumn(name = "recoleccion_id")
     @JsonIgnore
     private RecoleccionDeInformacion recoleccion;
+
+    @Override
+    public String getEtiqueta() {
+        return plataformaDeSoftware;
+    }
 }

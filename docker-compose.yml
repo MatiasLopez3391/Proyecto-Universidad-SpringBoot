@@ -1,0 +1,24 @@
+# Base de datos para desarrollo local.
+# Iniciar:   docker compose up -d
+# Detener:   docker compose down        (los datos se conservan)
+# Reiniciar desde cero: docker compose down -v
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: universidad-postgres
+    environment:
+      POSTGRES_DB: universidad
+      POSTGRES_USER: universidad
+      POSTGRES_PASSWORD: universidad
+    ports:
+      - "5432:5432"
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U universidad -d universidad"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos-postgres:
