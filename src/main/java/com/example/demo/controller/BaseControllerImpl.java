@@ -16,9 +16,8 @@ import java.io.Serializable;
  * Todos los controladores concretos (ej. {@code EstudianteController})
  * extienden esta clase sin necesidad de reimplementar ningún método.</p>
  *
- * <p>Cada endpoint captura las excepciones del servicio y devuelve
- * una respuesta HTTP con el código de estado apropiado y un mensaje
- * de error en formato JSON.</p>
+ * <p>Los endpoints no capturan excepciones: los errores del servicio
+ * los traduce {@link ManejadorDeErrores} al código HTTP que corresponde.</p>
  *
  * <p>{@code @CrossOrigin(origins = "*")} permite el acceso desde el
  * frontend React corriendo en {@code http://localhost:3000}.</p>
@@ -51,88 +50,40 @@ public abstract class BaseControllerImpl<E extends Base, ID extends Serializable
         this.servicio = servicio;
     }
 
-    /**
-     * {@inheritDoc}
-     * Devuelve 200 OK con la lista completa, o 500 si el servicio falla.
-     */
+    /** Lista todos los registros. Responde 200. */
     @GetMapping("")
     public ResponseEntity<?> getAll() {
-        try {
-            return ResponseEntity.status(HttpStatus.OK).body(servicio.findAll());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("{\"error\":\"" + e.getMessage() + "\"}");
-        }
+        return ResponseEntity.ok(servicio.findAll());
     }
 
-    /**
-     * {@inheritDoc}
-     * Devuelve 200 OK con la página solicitada, o 500 si el servicio falla.
-     */
+    /** Lista los registros paginados. Responde 200. */
     @GetMapping("/page")
     public ResponseEntity<?> getAll(Pageable pageable) {
-        try {
-            return ResponseEntity.status(HttpStatus.OK).body(servicio.findAll(pageable));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("{\"error\":\"" + e.getMessage() + "\"}");
-        }
+        return ResponseEntity.ok(servicio.findAll(pageable));
     }
 
-    /**
-     * {@inheritDoc}
-     * Devuelve 200 OK con la entidad, o 404 si no existe el {@code id}.
-     */
+    /** Devuelve un registro. Responde 200, o 404 si no existe. */
     @GetMapping("/{id}")
     public ResponseEntity<?> getOne(@PathVariable ID id) {
-        try {
-            return ResponseEntity.status(HttpStatus.OK).body(servicio.findById(id));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("{\"error\":\"" + e.getMessage() + "\"}");
-        }
+        return ResponseEntity.ok(servicio.findById(id));
     }
 
-    /**
-     * {@inheritDoc}
-     * Devuelve 201 Created con la entidad guardada, o 400 si hay error de validación.
-     */
+    /** Crea un registro. Responde 201, o 400 si los datos no son válidos. */
     @PostMapping("")
     public ResponseEntity<?> save(@RequestBody E entity) {
-        try {
-            return ResponseEntity.status(HttpStatus.CREATED).body(servicio.save(entity));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("{\"error\":\"" + e.getMessage() + "\"}");
-        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.save(entity));
     }
 
-    /**
-     * {@inheritDoc}
-     * Devuelve 200 OK con la entidad actualizada, o 400 si hay error.
-     */
+    /** Modifica los campos recibidos. Responde 200, 400 si los datos no son válidos o 404 si no existe. */
     @PutMapping("/{id}")
     public ResponseEntity<?> update(@PathVariable ID id, @RequestBody JsonNode cambios) {
-        try {
-            return ResponseEntity.status(HttpStatus.OK).body(servicio.update(id, cambios));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("{\"error\":\"" + e.getMessage() + "\"}");
-        }
+        return ResponseEntity.ok(servicio.update(id, cambios));
     }
 
-    /**
-     * {@inheritDoc}
-     * Devuelve 204 No Content si se eliminó correctamente, o 400 si hay error.
-     */
+    /** Elimina un registro. Responde 204, 404 si no existe o 409 si tiene registros asociados. */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable ID id) {
-        try {
-            servicio.delete(id);
-            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("{\"error\":\"" + e.getMessage() + "\"}");
-        }
+        servicio.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
