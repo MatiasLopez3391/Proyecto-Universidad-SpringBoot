@@ -59,7 +59,7 @@ public class EjecucionDelProyecto extends Base {
     private List<Estudiante> estudiantes;
 
     /** Resultados generados al avanzar o finalizar la ejecución. */
-    @BloqueaEliminacion(singular = "resultado")
-    @OneToOne(mappedBy = "ejecucion")
+    @Composicion("resultado")
+    @OneToOne(mappedBy = "ejecucion", cascade = CascadeType.REMOVE)
     private Resultados resultados;
 }

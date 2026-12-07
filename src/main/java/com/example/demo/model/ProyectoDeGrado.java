@@ -54,8 +54,8 @@ public class ProyectoDeGrado extends Base {
     private List<Estudiante> listaEstudiantes;
 
     /** Ejecución concreta asociada a este proyecto. */
-    @BloqueaEliminacion(singular = "ejecución de proyecto")
-    @OneToOne(mappedBy = "proyectoDeGrado")
+    @Composicion("ejecución del proyecto")
+    @OneToOne(mappedBy = "proyectoDeGrado", cascade = CascadeType.REMOVE)
     @JsonIgnore
     private EjecucionDelProyecto ejecucion;
 

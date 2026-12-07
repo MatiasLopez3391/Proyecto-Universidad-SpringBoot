@@ -3,6 +3,7 @@ package com.example.demo.service;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.model.Base;
 import com.example.demo.model.BloqueaEliminacion;
+import com.example.demo.model.Composicion;
 import com.example.demo.repository.BaseRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -146,6 +147,8 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * Rechaza la eliminación si el registro todavía tiene registros asociados
      * en algún campo marcado con {@link BloqueaEliminacion}. Por ejemplo, una
      * universidad con estudiantes no se borra hasta reasignarlos o eliminarlos.
+     * También revisa las partes que se eliminarían en cascada (composiciones),
+     * porque borrarlas podría dejar registros huérfanos.
      */
     @Override
     @Transactional
@@ -174,31 +177,14 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     }
 
     /**
-     * Cuenta los registros asociados en los campos marcados con
-     * {@link BloqueaEliminacion}.
+     * Describe los registros asociados que impiden eliminar la entidad.
      *
      * @param entidad registro que se quiere eliminar
      * @return un texto como {@code "2 estudiantes y 1 docente"}, o
      *         {@code null} si no tiene registros asociados
      */
     private String describirAsociados(E entidad) throws IllegalAccessException {
-        Object objeto = Hibernate.unproxy(entidad);
-        List<String> partes = new ArrayList<>();
-        for (Class<?> clase = objeto.getClass(); clase != null; clase = clase.getSuperclass()) {
-            for (Field campo : clase.getDeclaredFields()) {
-                BloqueaEliminacion regla = campo.getAnnotation(BloqueaEliminacion.class);
-                if (regla == null) {
-                    continue;
-                }
-                campo.setAccessible(true);
-                Object valor = campo.get(objeto);
-                int cantidad = valor instanceof Collection<?> lista ? lista.size() : (valor == null ? 0 : 1);
-                if (cantidad > 0) {
-                    String nombre = cantidad == 1 || regla.plural().isEmpty() ? regla.singular() : regla.plural();
-                    partes.add(cantidad + " " + nombre);
-                }
-            }
-        }
+        List<String> partes = listarAsociados(entidad, "");
         if (partes.isEmpty()) {
             return null;
         }
@@ -207,4 +193,43 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         }
         return String.join(", ", partes.subList(0, partes.size() - 1)) + " y " + partes.get(partes.size() - 1);
     }
+
+    /**
+     * Cuenta los registros asociados en los campos marcados con
+     * {@link BloqueaEliminacion} y repite la revisión en las partes que se
+     * eliminan con la entidad ({@link Composicion}).
+     *
+     * @param entidad registro a revisar
+     * @param sufijo  texto que indica de qué parte vienen, por ejemplo
+     *                {@code " en su ejecución del proyecto"}
+     */
+    private List<String> listarAsociados(Object entidad, String sufijo) throws IllegalAccessException {
+        Object objeto = Hibernate.unproxy(entidad);
+        List<String> partes = new ArrayList<>();
+        for (Class<?> clase = objeto.getClass(); clase != null; clase = clase.getSuperclass()) {
+            for (Field campo : clase.getDeclaredFields()) {
+                BloqueaEliminacion regla = campo.getAnnotation(BloqueaEliminacion.class);
+                Composicion composicion = campo.getAnnotation(Composicion.class);
+                if (regla == null && composicion == null) {
+                    continue;
+                }
+                campo.setAccessible(true);
+                Object valor = campo.get(objeto);
+                Collection<?> registros = valor instanceof Collection<?> lista ? lista
+                        : (valor == null ? List.of() : List.of(valor));
+                if (regla != null && !registros.isEmpty()) {
+                    int cantidad = registros.size();
+                    String nombre = cantidad == 1 || regla.plural().isEmpty() ? regla.singular() : regla.plural();
+                    partes.add(cantidad + " " + nombre + sufijo);
+                }
+                if (composicion != null) {
+                    for (Object parte : registros) {
+                        partes.addAll(listarAsociados(parte, " en su " + composicion.value()));
+                    }
+                }
+            }
+        }
+        return partes;
+    }
+
 }
