@@ -135,10 +135,11 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Override
     @Transactional(rollbackFor = Exception.class)
     public E update(ID id, JsonNode cambios) {
-        E existing = findById(id);
-        if (cambios instanceof ObjectNode objeto) {
-            objeto.remove("id");
+        if (!(cambios instanceof ObjectNode objeto)) {
+            throw new DatosInvalidosException("El cuerpo del pedido debe ser un objeto JSON.");
         }
+        E existing = findById(id);
+        objeto.remove("id");
         try {
             objectMapper.readerForUpdating(existing).readValue(cambios);
         } catch (JsonProcessingException e) {

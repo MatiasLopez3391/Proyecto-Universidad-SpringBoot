@@ -113,9 +113,31 @@ Todos los recursos siguen el mismo patrón bajo `/api/v1/`:
 | GET | `/api/v1/{recurso}` | Listar todos |
 | GET | `/api/v1/{recurso}/page` | Listar paginado |
 | GET | `/api/v1/{recurso}/{id}` | Obtener por ID |
-| POST | `/api/v1/{recurso}` | Crear nuevo |
-| PUT | `/api/v1/{recurso}/{id}` | Actualizar |
+| POST | `/api/v1/{recurso}` | Crear nuevo (el `id` del cuerpo se ignora) |
+| PUT | `/api/v1/{recurso}/{id}` | Modificar los campos enviados |
 | DELETE | `/api/v1/{recurso}/{id}` | Eliminar |
+
+### Errores
+
+Los errores siguen el estándar [RFC 9457 (Problem Details)](https://www.rfc-editor.org/rfc/rfc9457), con el tipo de contenido `application/problem+json`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "No existe ningún registro con id 999.",
+  "instance": "/api/v1/estudiantes/999"
+}
+```
+
+| Código | Cuándo |
+|---|---|
+| 400 | Datos inválidos: JSON mal formado, campo inexistente o relación con un id que no existe |
+| 404 | El registro o la ruta no existen |
+| 405 | Método HTTP no permitido en esa ruta |
+| 409 | No se puede eliminar porque tiene registros asociados |
+| 500 | Error inesperado (el detalle queda en el log del servidor) |
 
 ### Recursos disponibles
 

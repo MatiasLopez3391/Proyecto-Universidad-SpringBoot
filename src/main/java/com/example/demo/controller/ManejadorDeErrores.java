@@ -6,24 +6,43 @@ import com.example.demo.exception.RecursoNoEncontradoException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-
-import java.util.Map;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Traduce las excepciones de la aplicación a respuestas HTTP.
+ * Traduce las excepciones a respuestas HTTP con el formato estándar
+ * <a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457 (Problem Details)</a>.
  *
- * <p>Los controladores no capturan errores: cada excepción llega acá y se
- * responde con el código que corresponde.</p>
+ * <p>Toda respuesta de error tiene el tipo {@code application/problem+json}
+ * y esta forma:</p>
+ * <pre>
+ * {
+ *   "type": "about:blank",
+ *   "title": "Not Found",
+ *   "status": 404,
+ *   "detail": "No existe ningún registro con id 999.",
+ *   "instance": "/api/v1/estudiantes/999"
+ * }
+ * </pre>
+ *
+ * <p>Extiende {@link ResponseEntityExceptionHandler}, que ya responde con
+ * este formato y el código correcto a los errores propios de Spring MVC
+ * (URL inexistente 404, método no permitido 405, tipo de contenido no
+ * soportado 415, etc.). Esta clase agrega los errores de la aplicación.</p>
  *
  * <table>
- *   <caption>Códigos de respuesta</caption>
+ *   <caption>Errores de la aplicación</caption>
  *   <tr><td>400</td><td>Datos inválidos: JSON mal formado, campo inexistente, relación con id inexistente.</td></tr>
  *   <tr><td>404</td><td>El registro pedido no existe.</td></tr>
  *   <tr><td>409</td><td>No se puede eliminar porque otros registros lo usan.</td></tr>
@@ -34,54 +53,62 @@ import java.util.Map;
  * @since 2026
  */
 @RestControllerAdvice
-public class ManejadorDeErrores {
+public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ManejadorDeErrores.class);
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
-    public ResponseEntity<Map<String, String>> noEncontrado(RecursoNoEncontradoException e) {
-        return responder(HttpStatus.NOT_FOUND, e.getMessage());
+    public ProblemDetail noEncontrado(RecursoNoEncontradoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     @ExceptionHandler(EntidadEnUsoException.class)
-    public ResponseEntity<Map<String, String>> enUso(EntidadEnUsoException e) {
-        return responder(HttpStatus.CONFLICT, e.getMessage());
+    public ProblemDetail enUso(EntidadEnUsoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @ExceptionHandler(DatosInvalidosException.class)
-    public ResponseEntity<Map<String, String>> datosInvalidos(DatosInvalidosException e) {
-        return responder(HttpStatus.BAD_REQUEST, e.getMessage());
-    }
-
-    /** JSON mal formado o con un campo desconocido en un POST. */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, String>> jsonIlegible(HttpMessageNotReadableException e) {
-        String mensaje = e.getCause() instanceof JsonProcessingException jackson
-                ? DatosInvalidosException.desdeJson(jackson).getMessage()
-                : "El cuerpo del pedido no es un JSON válido.";
-        return responder(HttpStatus.BAD_REQUEST, mensaje);
-    }
-
-    /** Un id que no es un número, por ejemplo {@code /estudiantes/abc}. */
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, String>> parametroInvalido(MethodArgumentTypeMismatchException e) {
-        return responder(HttpStatus.BAD_REQUEST, "El valor '" + e.getValue() + "' no es válido para '" + e.getName() + "'.");
+    public ProblemDetail datosInvalidos(DatosInvalidosException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     /** Una restricción de la base que el código no anticipó. */
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, String>> restriccion(DataIntegrityViolationException e) {
+    public ProblemDetail restriccion(DataIntegrityViolationException e) {
         log.warn("Restricción de la base violada", e);
-        return responder(HttpStatus.CONFLICT, "La operación no respeta las reglas de la base de datos.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "La operación no respeta las reglas de la base de datos.");
     }
 
+    /** Cualquier otro error: se registra en el log y no se expone su detalle. */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> inesperado(Exception e) {
+    public ProblemDetail inesperado(Exception e) {
         log.error("Error inesperado", e);
-        return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error inesperado.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Ocurrió un error inesperado.");
     }
 
-    private ResponseEntity<Map<String, String>> responder(HttpStatus estado, String mensaje) {
-        return ResponseEntity.status(estado).body(Map.of("error", mensaje));
+    /** JSON mal formado o con un campo desconocido en un POST: mensaje en castellano. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+                                                                  HttpHeaders headers,
+                                                                  HttpStatusCode status,
+                                                                  WebRequest request) {
+        String detalle = ex.getCause() instanceof JsonProcessingException jackson
+                ? DatosInvalidosException.desdeJson(jackson).getMessage()
+                : "El cuerpo del pedido no es un JSON válido.";
+        return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detalle), headers, status, request);
+    }
+
+    /** Un parámetro con un valor inválido, por ejemplo {@code /estudiantes/abc}. */
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex,
+                                                        HttpHeaders headers,
+                                                        HttpStatusCode status,
+                                                        WebRequest request) {
+        String nombre = ex instanceof MethodArgumentTypeMismatchException argumento
+                ? argumento.getName() : ex.getPropertyName();
+        String detalle = "El valor '" + ex.getValue() + "' no es válido para '" + nombre + "'.";
+        return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detalle), headers, status, request);
     }
 }

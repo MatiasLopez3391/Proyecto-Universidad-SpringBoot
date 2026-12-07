@@ -80,14 +80,14 @@ export default function GenericCRUD({ title, service, fields }) {
   const handleDelete = async (id) => {
     if (!window.confirm('¿Confirmar eliminación de este registro?')) return;
     try { await service.remove(id); load(); }
-    catch (e) { setError(e.response?.data?.error ?? 'Error al eliminar el registro.'); }
+    catch (e) { setError(e.response?.data?.detail ?? 'Error al eliminar el registro.'); }
   };
   const handleSubmit = async () => {
     try {
       if (editing) await service.update(editing.id, armarPayload());
       else         await service.create(armarPayload());
       setShowForm(false); load();
-    } catch (e) { setError(e.response?.data?.error ?? 'Error al guardar. Verificá los datos ingresados.'); }
+    } catch (e) { setError(e.response?.data?.detail ?? 'Error al guardar. Verificá los datos ingresados.'); }
   };
 
   // En la tabla: hasta 3 campos de texto y hasta 3 relaciones.
