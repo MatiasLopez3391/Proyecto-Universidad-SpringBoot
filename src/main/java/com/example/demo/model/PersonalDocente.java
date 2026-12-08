@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.List;
 
@@ -25,21 +26,28 @@ import java.util.List;
 public class PersonalDocente extends Base {
 
     /** Nombre de pila del docente. */
+    @NotBlank(message = "es obligatorio")
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String nombre;
 
     /** Apellido del docente. */
+    @NotBlank(message = "es obligatorio")
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String apellido;
 
     /** Área o áreas de conocimiento del docente. */
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String conocimiento;
 
     /** Descripción de la experiencia profesional. */
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String experiencia;
 
     /**
      * Años de trayectoria docente.
      * Usado como indicador de experiencia acumulada.
      */
+    @Min(value = 0, message = "no puede ser negativa")
     private int trayectoria;
 
     /** Universidad a la que pertenece el docente. */

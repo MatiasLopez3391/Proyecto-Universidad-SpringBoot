@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.List;
 
@@ -28,9 +29,12 @@ import java.util.List;
 public class RecoleccionDeInformacion extends Base {
 
     /** Datos recabados directamente de las personas afectadas por el problema. */
+    @NotBlank(message = "es obligatorio")
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String datosDeLosAfectados;
 
     /** Datos recabados de personas o instituciones interesadas en la solución. */
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String datosDeLosDirectamenteInteresados;
 
     /** Necesidades relevadas durante este proceso. */

@@ -29,7 +29,7 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * Lista todas las entidades sin paginar.
      * Mapeado a {@code GET /api/v1/{recurso}}.
      *
-     * @return 200 OK con la lista, o 500 si ocurre un error
+     * @return 200 OK con la lista
      */
     ResponseEntity<?> getAll();
 
@@ -38,7 +38,7 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * Mapeado a {@code GET /api/v1/{recurso}/page}.
      *
      * @param pageable parámetros de paginación
-     * @return 200 OK con la página, o 500 si ocurre un error
+     * @return 200 OK con la página
      */
     ResponseEntity<?> getAll(Pageable pageable);
 
@@ -56,7 +56,7 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * Mapeado a {@code POST /api/v1/{recurso}}.
      *
      * @param entity datos de la entidad a crear
-     * @return 201 Created con la entidad guardada, o 400 si hay error
+     * @return 201 Created con la entidad guardada, o 400 si los datos no son válidos
      */
     ResponseEntity<?> save(@RequestBody E entity);
 
@@ -65,8 +65,8 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * Mapeado a {@code PUT /api/v1/{recurso}/{id}}.
      *
      * @param id     identificador del registro a actualizar
-     * @param entity nuevos datos de la entidad
-     * @return 200 OK con la entidad actualizada, o 400 si hay error
+     * @param cambios JSON con los campos a modificar
+     * @return 200 OK con la entidad actualizada, 400 si los datos no son válidos o 404 si no existe
      */
     ResponseEntity<?> update(@PathVariable ID id, @RequestBody JsonNode cambios);
 
@@ -75,7 +75,7 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * Mapeado a {@code DELETE /api/v1/{recurso}/{id}}.
      *
      * @param id identificador del registro a eliminar
-     * @return 204 No Content si se eliminó, o 400 si hay error
+     * @return 204 No Content si se eliminó, 404 si no existe o 409 si tiene registros asociados
      */
     ResponseEntity<?> delete(@PathVariable ID id);
 }

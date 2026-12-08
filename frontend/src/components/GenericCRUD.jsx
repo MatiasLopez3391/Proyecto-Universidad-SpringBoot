@@ -8,6 +8,7 @@ export default function GenericCRUD({ title, service, fields }) {
   const [editing, setEditing]     = useState(null);
   const [formData, setFormData]   = useState({});
   const [opciones, setOpciones]   = useState({});
+  const [errorForm, setErrorForm] = useState(null);   // error al guardar, se muestra dentro del formulario
 
   // Campos que apuntan a otra entidad (se eligen con un desplegable).
   const relaciones = fields.filter(f => f.relacion);
@@ -49,12 +50,34 @@ export default function GenericCRUD({ title, service, fields }) {
     if (valor === null || valor === undefined) return '—';
     if (f.multiple) return valor.length ? valor.map(v => v.etiqueta).join(', ') : '—';
     if (f.relacion) return valor.etiqueta;
+    if (f.opciones) return f.opciones.find(o => o.valor === valor)?.texto ?? String(valor);
     return String(valor);
+  };
+
+  // Arma el mensaje a partir de la respuesta de error (RFC 9457).
+  // Si hay errores de validación, muestra cada campo con su etiqueta del formulario.
+  const mensajeDeError = (e, porDefecto) => {
+    const datos = e.response?.data;
+    if (datos?.errores) {
+      const etiqueta = nombre => fields.find(f => f.name === nombre)?.label ?? nombre;
+      return (
+        <>
+          {datos.detail}
+          <ul>
+            {Object.entries(datos.errores).map(([campo, mensaje]) =>
+              <li key={campo}><strong>{etiqueta(campo)}</strong>: {mensaje}</li>)}
+          </ul>
+        </>
+      );
+    }
+    return datos?.detail ?? porDefecto;
   };
 
   // Arma el JSON a enviar: cada relación viaja como {id} o null.
   const armarPayload = () => {
     const payload = { ...formData };
+    // Un desplegable sin elegir viaja como null, para que el backend responda "es obligatorio".
+    fields.filter(f => f.opciones).forEach(f => { if (payload[f.name] === '') payload[f.name] = null; });
     relaciones.forEach(f => {
       const valor = formData[f.name];
       payload[f.name] = f.multiple
@@ -64,7 +87,7 @@ export default function GenericCRUD({ title, service, fields }) {
     return payload;
   };
 
-  const openCreate = () => { setEditing(null); setFormData(initForm()); setShowForm(true); };
+  const openCreate = () => { setEditing(null); setFormData(initForm()); setErrorForm(null); setShowForm(true); };
   const openEdit   = (item) => {
     setEditing(item);
     const data = {};
@@ -75,19 +98,20 @@ export default function GenericCRUD({ title, service, fields }) {
       else                 data[f.name] = valor ?? '';
     });
     setFormData(data);
+    setErrorForm(null);
     setShowForm(true);
   };
   const handleDelete = async (id) => {
     if (!window.confirm('¿Confirmar eliminación de este registro?')) return;
     try { await service.remove(id); load(); }
-    catch (e) { setError(e.response?.data?.error ?? 'Error al eliminar el registro.'); }
+    catch (e) { setError(mensajeDeError(e, 'Error al eliminar el registro.')); }
   };
   const handleSubmit = async () => {
     try {
       if (editing) await service.update(editing.id, armarPayload());
       else         await service.create(armarPayload());
       setShowForm(false); load();
-    } catch (e) { setError(e.response?.data?.error ?? 'Error al guardar. Verificá los datos ingresados.'); }
+    } catch (e) { setErrorForm(mensajeDeError(e, 'Error al guardar. Verificá los datos ingresados.')); }
   };
 
   // En la tabla: hasta 3 campos de texto y hasta 3 relaciones.
@@ -162,6 +186,15 @@ export default function GenericCRUD({ title, service, fields }) {
                             </select>
                             <div className="form-hint">Ctrl + clic para elegir varios.</div>
                           </>
+                      ) : f.opciones ? (
+                          <select
+                              className="form-input"
+                              value={formData[f.name] ?? ''}
+                              onChange={e => setFormData({...formData, [f.name]: e.target.value})}
+                          >
+                            <option value="">— Elegir —</option>
+                            {f.opciones.map(o => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
+                          </select>
                       ) : f.relacion ? (
                           <select
                               className="form-input"
@@ -182,6 +215,7 @@ export default function GenericCRUD({ title, service, fields }) {
                       )}
                     </div>
                 ))}
+                {errorForm && <div className="error-banner">{errorForm}</div>}
                 <div className="modal-actions">
                   <button className="btn btn-cancel" onClick={() => setShowForm(false)}>Cancelar</button>
                   <button className="btn btn-primary" onClick={handleSubmit}>

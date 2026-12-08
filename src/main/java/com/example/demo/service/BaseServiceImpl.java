@@ -1,6 +1,10 @@
 package com.example.demo.service;
 
+import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
+import com.example.demo.exception.RecursoNoEncontradoException;
+import com.example.demo.exception.ValidacionException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.example.demo.model.Base;
 import com.example.demo.model.BloqueaEliminacion;
 import com.example.demo.model.Composicion;
@@ -13,18 +17,24 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceContext;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import java.io.IOException;
 import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Implementación abstracta y genérica del contrato {@link BaseService}.
@@ -37,9 +47,10 @@ import java.util.List;
  * de Spring: si algo falla, incluso con una excepción comprobada, se deshacen
  * todos los cambios de la transacción.</p>
  *
- * <p>Los errores de acceso a datos se capturan y se relanza una
- * {@link Exception} con el mensaje original, dejando que el controlador
- * decida cómo responder al cliente HTTP.</p>
+ * <p>Los errores se lanzan como excepciones propias
+ * ({@link RecursoNoEncontradoException}, {@link DatosInvalidosException},
+ * {@link EntidadEnUsoException}) que {@code ManejadorDeErrores} traduce al
+ * código HTTP correspondiente.</p>
  *
  * @param <E>  tipo de la entidad, debe extender {@link Base}
  * @param <ID> tipo del identificador, generalmente {@code Long}
@@ -79,57 +90,54 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         this.objectMapper = objectMapper;
     }
 
+    /** Validador de Bean Validation (las anotaciones @NotBlank, @Min, etc. de las entidades). */
+    protected Validator validator;
+
+    @Autowired
+    public void setValidator(Validator validator) {
+        this.validator = validator;
+    }
+
     /** Acceso directo a JPA, usado para buscar las entidades relacionadas. */
     @PersistenceContext
     protected EntityManager entityManager;
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public List<E> findAll() throws Exception {
-        try {
-            return baseRepository.findAll();
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
-        }
+    @Transactional(readOnly = true)
+    public List<E> findAll() {
+        return baseRepository.findAll();
     }
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Page<E> findAll(Pageable pageable) throws Exception {
-        try {
-            return baseRepository.findAll(pageable);
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
-        }
+    @Transactional(readOnly = true)
+    public Page<E> findAll(Pageable pageable) {
+        return baseRepository.findAll(pageable);
     }
 
     /**
      * {@inheritDoc}
-     * Lanza una excepción descriptiva si el {@code id} no existe.
+     * Lanza {@link RecursoNoEncontradoException} (404) si el {@code id} no existe.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public E findById(ID id) {
+        return baseRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe ningún registro con id " + id + "."));
+    }
+
+    /**
+     * {@inheritDoc}
+     * Siempre crea un registro nuevo: si el JSON trae un {@code id}, se ignora.
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public E findById(ID id) throws Exception {
-        try {
-            return baseRepository.findById(id)
-                    .orElseThrow(() -> new Exception("No existe registro con id: " + id));
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
-        }
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public E save(E entity) throws Exception {
-        try {
-            resolverRelaciones(entity);
-            return baseRepository.save(entity);
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
-        }
+    public E save(E entity) {
+        entity.setId(null);
+        validar(entity);
+        resolverRelaciones(entity);
+        return baseRepository.save(entity);
     }
 
     /**
@@ -141,18 +149,22 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public E update(ID id, JsonNode cambios) throws Exception {
-        try {
-            E existing = findById(id);
-            if (cambios instanceof ObjectNode objeto) {
-                objeto.remove("id");
-            }
-            objectMapper.readerForUpdating(existing).readValue(cambios);
-            resolverRelaciones(existing);
-            return baseRepository.save(existing);
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
+    public E update(ID id, JsonNode cambios) {
+        if (!(cambios instanceof ObjectNode objeto)) {
+            throw new DatosInvalidosException("El cuerpo del pedido debe ser un objeto JSON.");
         }
+        E existing = findById(id);
+        objeto.remove("id");
+        try {
+            objectMapper.readerForUpdating(existing).readValue(cambios);
+        } catch (JsonProcessingException e) {
+            throw DatosInvalidosException.desdeJson(e);
+        } catch (IOException e) {
+            throw new DatosInvalidosException("El cuerpo del pedido no es un JSON válido.");
+        }
+        validar(existing);
+        resolverRelaciones(existing);
+        return baseRepository.save(existing);
     }
 
     /**
@@ -165,28 +177,42 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean delete(ID id) throws Exception {
-        try {
-            E entidad = baseRepository.findById(id).orElse(null);
-            if (entidad == null) {
-                return false;
-            }
-            String asociados = describirAsociados(entidad);
-            if (asociados != null) {
-                throw new EntidadEnUsoException("No se puede eliminar porque tiene registros asociados: "
-                        + asociados + ". Reasígnalos o elimínalos primero.");
-            }
-            try {
-                baseRepository.delete(entidad);
-                baseRepository.flush();
-            } catch (DataIntegrityViolationException e) {
-                // Red de seguridad: una relación sin @BloqueaEliminacion que la base rechaza.
-                throw new EntidadEnUsoException("No se puede eliminar porque otros registros lo usan.");
-            }
-            return true;
-        } catch (Exception e) {
-            throw new Exception(e.getMessage());
+    public void delete(ID id) {
+        E entidad = findById(id);
+        String asociados = describirAsociados(entidad);
+        if (asociados != null) {
+            throw new EntidadEnUsoException("No se puede eliminar porque tiene registros asociados: "
+                    + asociados + ". Reasígnalos o elimínalos primero.");
         }
+        try {
+            baseRepository.delete(entidad);
+            baseRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            // Red de seguridad: una relación sin @BloqueaEliminacion que la base rechaza.
+            throw new EntidadEnUsoException("No se puede eliminar porque otros registros lo usan.");
+        }
+    }
+
+    /**
+     * Verifica las reglas de validación de la entidad.
+     *
+     * <p>Se valida acá y no con {@code @Valid} en el controlador porque una
+     * edición recibe solo algunos campos: las reglas se comprueban sobre la
+     * entidad ya combinada con los valores que tenía.</p>
+     *
+     * @param entidad registro a punto de guardarse
+     * @throws ValidacionException con el mensaje de cada campo inválido
+     */
+    private void validar(E entidad) {
+        Set<ConstraintViolation<E>> violaciones = validator.validate(entidad);
+        if (violaciones.isEmpty()) {
+            return;
+        }
+        Map<String, String> errores = new TreeMap<>();
+        for (ConstraintViolation<E> violacion : violaciones) {
+            errores.merge(violacion.getPropertyPath().toString(), violacion.getMessage(), (a, b) -> a + "; " + b);
+        }
+        throw new ValidacionException(errores);
     }
 
     /**
@@ -199,7 +225,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      *
      * @param entidad registro a punto de guardarse
      */
-    private void resolverRelaciones(Object entidad) throws Exception {
+    private void resolverRelaciones(Object entidad) {
         for (Class<?> clase = entidad.getClass(); clase != null; clase = clase.getSuperclass()) {
             for (Field campo : clase.getDeclaredFields()) {
                 boolean individual = campo.isAnnotationPresent(ManyToOne.class)
@@ -211,12 +237,12 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
                     continue;
                 }
                 campo.setAccessible(true);
-                Object valor = campo.get(entidad);
+                Object valor = leer(campo, entidad);
                 if (valor == null) {
                     continue;
                 }
                 if (individual) {
-                    campo.set(entidad, buscarRelacionada(campo, valor, campo.getType()));
+                    escribir(campo, entidad, buscarRelacionada(campo, valor, campo.getType()));
                 } else {
                     Class<?> tipoElemento = (Class<?>) ((ParameterizedType) campo.getGenericType())
                             .getActualTypeArguments()[0];
@@ -224,25 +250,25 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
                     for (Object elemento : (Collection<?>) valor) {
                         resueltas.add(buscarRelacionada(campo, elemento, tipoElemento));
                     }
-                    campo.set(entidad, resueltas);
+                    escribir(campo, entidad, resueltas);
                 }
             }
         }
     }
 
     /** Devuelve la entidad real para una referencia recibida como {@code {"id": n}}. */
-    private Object buscarRelacionada(Field campo, Object referencia, Class<?> tipo) throws Exception {
+    private Object buscarRelacionada(Field campo, Object referencia, Class<?> tipo) {
         if (entityManager.contains(referencia)) {
             return referencia;
         }
         String nombreCampo = campo.getName().replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase();
         Long id = ((Base) referencia).getId();
         if (id == null) {
-            throw new Exception("Falta el id en el campo " + nombreCampo + ".");
+            throw new DatosInvalidosException("Falta el id en el campo " + nombreCampo + ".");
         }
         Object encontrada = entityManager.find(tipo, id);
         if (encontrada == null) {
-            throw new Exception("No existe el registro con id " + id + " indicado en el campo " + nombreCampo + ".");
+            throw new DatosInvalidosException("No existe el registro con id " + id + " indicado en el campo " + nombreCampo + ".");
         }
         return encontrada;
     }
@@ -254,7 +280,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * @return un texto como {@code "2 estudiantes y 1 docente"}, o
      *         {@code null} si no tiene registros asociados
      */
-    private String describirAsociados(E entidad) throws IllegalAccessException {
+    private String describirAsociados(E entidad) {
         List<String> partes = listarAsociados(entidad, "");
         if (partes.isEmpty()) {
             return null;
@@ -274,7 +300,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * @param sufijo  texto que indica de qué parte vienen, por ejemplo
      *                {@code " en su ejecución del proyecto"}
      */
-    private List<String> listarAsociados(Object entidad, String sufijo) throws IllegalAccessException {
+    private List<String> listarAsociados(Object entidad, String sufijo) {
         Object objeto = Hibernate.unproxy(entidad);
         List<String> partes = new ArrayList<>();
         for (Class<?> clase = objeto.getClass(); clase != null; clase = clase.getSuperclass()) {
@@ -285,7 +311,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
                     continue;
                 }
                 campo.setAccessible(true);
-                Object valor = campo.get(objeto);
+                Object valor = leer(campo, objeto);
                 Collection<?> registros = valor instanceof Collection<?> lista ? lista
                         : (valor == null ? List.of() : List.of(valor));
                 if (regla != null && !registros.isEmpty()) {
@@ -303,4 +329,21 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         return partes;
     }
 
+    /** Lee un campo por reflexión; los campos de las entidades siempre son accesibles. */
+    private static Object leer(Field campo, Object objeto) {
+        try {
+            return campo.get(objeto);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("No se pudo leer el campo " + campo.getName(), e);
+        }
+    }
+
+    /** Escribe un campo por reflexión. */
+    private static void escribir(Field campo, Object objeto, Object valor) {
+        try {
+            campo.set(objeto, valor);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("No se pudo escribir el campo " + campo.getName(), e);
+        }
+    }
 }

@@ -29,36 +29,33 @@ public interface BaseService<E extends Base, ID extends Serializable> {
      * Devuelve la lista completa de entidades sin paginar.
      *
      * @return lista con todos los registros existentes
-     * @throws Exception si ocurre un error de acceso a datos
      */
-    List<E> findAll() throws Exception;
+    List<E> findAll();
 
     /**
      * Devuelve una página de entidades según los parámetros indicados.
      *
      * @param pageable parámetros de paginación y ordenamiento
      * @return página de entidades
-     * @throws Exception si ocurre un error de acceso a datos
      */
-    Page<E> findAll(Pageable pageable) throws Exception;
+    Page<E> findAll(Pageable pageable);
 
     /**
      * Busca una entidad por su identificador único.
      *
      * @param id identificador del registro buscado
      * @return la entidad encontrada
-     * @throws Exception si no existe un registro con ese {@code id}
+     * @throws com.example.demo.exception.RecursoNoEncontradoException si no existe
      */
-    E findById(ID id) throws Exception;
+    E findById(ID id);
 
     /**
      * Persiste una entidad nueva en la base de datos.
      *
      * @param entity entidad a guardar con sus campos completos
      * @return la entidad guardada con su {@code id} generado
-     * @throws Exception si ocurre un error durante la persistencia
      */
-    E save(E entity) throws Exception;
+    E save(E entity);
 
     /**
      * Actualiza un registro existente con los nuevos datos provistos.
@@ -70,16 +67,15 @@ public interface BaseService<E extends Base, ID extends Serializable> {
      * @param id      identificador del registro a actualizar
      * @param cambios JSON con los campos a modificar
      * @return la entidad actualizada
-     * @throws Exception si el registro no existe o falla la persistencia
      */
-    E update(ID id, JsonNode cambios) throws Exception;
+    E update(ID id, JsonNode cambios);
 
     /**
      * Elimina un registro por su identificador único.
      *
      * @param id identificador del registro a eliminar
-     * @return {@code true} si se eliminó; {@code false} si no existía
-     * @throws Exception si ocurre un error durante la eliminación
+     * @throws com.example.demo.exception.RecursoNoEncontradoException si no existe
+     * @throws com.example.demo.exception.EntidadEnUsoException si tiene registros asociados
      */
-    boolean delete(ID id) throws Exception;
+    void delete(ID id);
 }

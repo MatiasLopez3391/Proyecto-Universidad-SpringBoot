@@ -4,6 +4,8 @@ import com.example.demo.config.ReferenciasModule;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.hibernate6.Hibernate6Module;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.json.ProblemDetailJacksonMixin;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -41,6 +43,10 @@ public class JacksonConfig {
         hibernate6Module.disable(Hibernate6Module.Feature.USE_TRANSIENT_ANNOTATION);
         mapper.registerModule(hibernate6Module);
         mapper.registerModule(new ReferenciasModule());
+        // Spring agrega este mixin a su ObjectMapper para que ProblemDetail (RFC 9457)
+        // no escriba "properties": null. Como acá se reemplaza ese ObjectMapper,
+        // hay que agregarlo a mano.
+        mapper.addMixIn(ProblemDetail.class, ProblemDetailJacksonMixin.class);
         return mapper;
     }
 }

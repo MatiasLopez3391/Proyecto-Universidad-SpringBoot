@@ -3,6 +3,7 @@ package com.example.demo.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.List;
 
@@ -31,12 +32,15 @@ import java.util.List;
 public class EjecucionDelProyecto extends Base {
 
     /**
-     * Estado actual del proyecto.
-     * Valores típicos: {@code "En curso"}, {@code "Finalizado"}.
+     * Estado actual del proyecto. Se guarda y viaja en el JSON con el nombre
+     * de la constante, por ejemplo {@code "EN_CURSO"}.
      */
-    private String proyectoDeGradoTerminado;
+    @NotNull(message = "es obligatorio")
+    @Enumerated(EnumType.STRING)
+    private EstadoEjecucion proyectoDeGradoTerminado;
 
     /** Cantidad de recursos disponibles para la ejecución. */
+    @Min(value = 0, message = "no pueden ser negativos")
     private int recursosDisponibles;
 
     /** Proyecto de grado al que pertenece esta ejecución. */
