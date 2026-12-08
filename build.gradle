@@ -22,6 +22,8 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
     annotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Gradle 9 ya no agrega el lanzador de JUnit por su cuenta.
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // PostgreSQL 16.16 embebido para las pruebas de integración (no requiere Docker).
     testImplementation 'io.zonky.test:embedded-database-spring-test:2.8.0'
     testImplementation 'io.zonky.test:embedded-postgres:2.0.7'
