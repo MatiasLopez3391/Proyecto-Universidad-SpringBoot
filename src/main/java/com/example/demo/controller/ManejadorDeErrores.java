@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
+import com.example.demo.exception.ValidacionException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,7 +44,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  *
  * <table>
  *   <caption>Errores de la aplicación</caption>
- *   <tr><td>400</td><td>Datos inválidos: JSON mal formado, campo inexistente, relación con id inexistente.</td></tr>
+ *   <tr><td>400</td><td>Datos inválidos: JSON mal formado, campo inexistente, relación con id inexistente
+ *   o un campo que no cumple las validaciones (en ese caso, la propiedad {@code errores} detalla cada campo).</td></tr>
  *   <tr><td>404</td><td>El registro pedido no existe.</td></tr>
  *   <tr><td>409</td><td>No se puede eliminar porque otros registros lo usan.</td></tr>
  *   <tr><td>500</td><td>Error inesperado. El detalle queda en el log, no en la respuesta.</td></tr>
@@ -70,6 +72,14 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DatosInvalidosException.class)
     public ProblemDetail datosInvalidos(DatosInvalidosException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    /** Campos que no cumplen las validaciones: se detalla cada uno en "errores". */
+    @ExceptionHandler(ValidacionException.class)
+    public ProblemDetail validacion(ValidacionException e) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        problema.setProperty("errores", e.getErrores());
+        return problema;
     }
 
     /** Una restricción de la base que el código no anticipó. */

@@ -3,6 +3,7 @@ package com.example.demo.service;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
+import com.example.demo.exception.ValidacionException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.example.demo.model.Base;
 import com.example.demo.model.BloqueaEliminacion;
@@ -16,6 +17,8 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceContext;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +32,9 @@ import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Implementación abstracta y genérica del contrato {@link BaseService}.
@@ -84,6 +90,14 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         this.objectMapper = objectMapper;
     }
 
+    /** Validador de Bean Validation (las anotaciones @NotBlank, @Min, etc. de las entidades). */
+    protected Validator validator;
+
+    @Autowired
+    public void setValidator(Validator validator) {
+        this.validator = validator;
+    }
+
     /** Acceso directo a JPA, usado para buscar las entidades relacionadas. */
     @PersistenceContext
     protected EntityManager entityManager;
@@ -121,6 +135,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Transactional(rollbackFor = Exception.class)
     public E save(E entity) {
         entity.setId(null);
+        validar(entity);
         resolverRelaciones(entity);
         return baseRepository.save(entity);
     }
@@ -147,6 +162,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         } catch (IOException e) {
             throw new DatosInvalidosException("El cuerpo del pedido no es un JSON válido.");
         }
+        validar(existing);
         resolverRelaciones(existing);
         return baseRepository.save(existing);
     }
@@ -175,6 +191,28 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             // Red de seguridad: una relación sin @BloqueaEliminacion que la base rechaza.
             throw new EntidadEnUsoException("No se puede eliminar porque otros registros lo usan.");
         }
+    }
+
+    /**
+     * Verifica las reglas de validación de la entidad.
+     *
+     * <p>Se valida acá y no con {@code @Valid} en el controlador porque una
+     * edición recibe solo algunos campos: las reglas se comprueban sobre la
+     * entidad ya combinada con los valores que tenía.</p>
+     *
+     * @param entidad registro a punto de guardarse
+     * @throws ValidacionException con el mensaje de cada campo inválido
+     */
+    private void validar(E entidad) {
+        Set<ConstraintViolation<E>> violaciones = validator.validate(entidad);
+        if (violaciones.isEmpty()) {
+            return;
+        }
+        Map<String, String> errores = new TreeMap<>();
+        for (ConstraintViolation<E> violacion : violaciones) {
+            errores.merge(violacion.getPropertyPath().toString(), violacion.getMessage(), (a, b) -> a + "; " + b);
+        }
+        throw new ValidacionException(errores);
     }
 
     /**

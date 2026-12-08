@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.List;
 
@@ -27,6 +28,8 @@ import java.util.List;
 public class Problemas extends Base {
 
     /** Descripción detallada del problema identificado. */
+    @NotBlank(message = "es obligatorio")
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String definir;
 
     /** Región en la que se manifiesta este problema. */

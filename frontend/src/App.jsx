@@ -65,7 +65,13 @@ const SECTIONS = [
         key: 'ejecucion', label: 'Ejecuciones', icon: '⚙️', service: ejecucionService,
         bg: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&q=80',
         fields: [
-          { name: 'proyectoDeGradoTerminado', label: 'Estado del Proyecto' },
+          { name: 'proyectoDeGradoTerminado', label: 'Estado', opciones: [
+            { valor: 'PENDIENTE',  texto: 'Pendiente' },
+            { valor: 'EN_CURSO',   texto: 'En curso' },
+            { valor: 'PAUSADO',    texto: 'Pausado' },
+            { valor: 'FINALIZADO', texto: 'Finalizado' },
+            { valor: 'CANCELADO',  texto: 'Cancelado' },
+          ] },
           { name: 'recursosDisponibles',      label: 'Recursos Disponibles', type: 'number' },
           { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
           { name: 'docentes', label: 'Docentes', relacion: personalDocenteService, multiple: true },
@@ -469,6 +475,7 @@ const CSS = `
   }
   select.form-input[multiple] { min-height: 110px; padding: 6px 8px; }
   .form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .error-banner ul { margin: 6px 0 0; padding-left: 18px; }
   .form-input:focus {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(74,144,217,0.12);

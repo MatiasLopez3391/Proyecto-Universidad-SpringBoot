@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.List;
 
@@ -24,27 +25,36 @@ import java.util.List;
 public class ProyectoDeGrado extends Base {
 
     /** Título oficial del proyecto de grado. */
+    @NotBlank(message = "es obligatorio")
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String titulo;
 
     /** Alcance del proyecto: qué abarca y qué no. */
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String alcance;
 
     /** Objetivo principal que el proyecto busca alcanzar. */
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String objetivo;
 
     /** Costo estimado en pesos argentinos. */
+    @Min(value = 0, message = "no puede ser negativo")
     private int costo;
 
     /** Plan de trabajo con fases y etapas. */
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String planDeProyecto;
 
     /** Duración estimada expresada en meses. */
+    @Min(value = 1, message = "debe ser de al menos 1 mes")
     private int tiempoDeRealizacion;
 
     /**
      * Viabilidad estimada en escala del 1 al 10.
      * Un valor de 7 o superior se considera apto para ejecución.
      */
+    @Min(value = 1, message = "debe estar entre 1 y 10")
+    @Max(value = 10, message = "debe estar entre 1 y 10")
     private int viabilidad;
 
     /** Estudiantes que trabajan en este proyecto. */

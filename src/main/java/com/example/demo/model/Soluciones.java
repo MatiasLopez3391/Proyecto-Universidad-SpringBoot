@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.*;
 import lombok.*;
 
 /**
@@ -25,6 +26,8 @@ public class Soluciones extends Base {
      * Descripción de las alternativas de solución propuestas.
      * Puede incluir una o varias opciones en texto libre.
      */
+    @NotBlank(message = "es obligatorio")
+    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String alternativas;
 
     /** Proyecto de grado que define esta solución. */

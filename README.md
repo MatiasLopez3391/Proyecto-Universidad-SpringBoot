@@ -131,9 +131,19 @@ Los errores siguen el estándar [RFC 9457 (Problem Details)](https://www.rfc-edi
 }
 ```
 
+Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la respuesta detalla cada uno en `errores`:
+
+```json
+{
+  "status": 400,
+  "detail": "Hay datos inválidos.",
+  "errores": { "titulo": "es obligatorio", "viabilidad": "debe estar entre 1 y 10" }
+}
+```
+
 | Código | Cuándo |
 |---|---|
-| 400 | Datos inválidos: JSON mal formado, campo inexistente o relación con un id que no existe |
+| 400 | Datos inválidos: JSON mal formado, campo inexistente, relación con un id que no existe o un campo que no cumple las validaciones |
 | 404 | El registro o la ruta no existen |
 | 405 | Método HTTP no permitido en esa ruta |
 | 409 | No se puede eliminar porque tiene registros asociados |
