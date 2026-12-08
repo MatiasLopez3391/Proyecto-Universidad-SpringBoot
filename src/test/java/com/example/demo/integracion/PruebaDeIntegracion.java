@@ -1,0 +1,60 @@
+package com.example.demo.integracion;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.nio.charset.StandardCharsets;
+
+import static io.zonky.test.db.AutoConfigureEmbeddedDatabase.DatabaseProvider.EMBEDDED;
+import static io.zonky.test.db.AutoConfigureEmbeddedDatabase.RefreshMode.AFTER_EACH_TEST_METHOD;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+/**
+ * Base de las pruebas de integración: levanta la aplicación completa contra
+ * un PostgreSQL 16 embebido (no requiere Docker), con las mismas migraciones
+ * de Flyway y los datos de ejemplo.
+ *
+ * <p>Después de cada prueba la base vuelve al estado inicial, así que cada
+ * prueba puede modificar datos sin afectar a las demás.</p>
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@AutoConfigureEmbeddedDatabase(provider = EMBEDDED, refresh = AFTER_EACH_TEST_METHOD)
+abstract class PruebaDeIntegracion {
+
+    protected static final String API = "/api/v1";
+
+    @Autowired
+    protected MockMvc mvc;
+
+    @Autowired
+    protected ObjectMapper json;
+
+    protected ResultActions obtener(String ruta) throws Exception {
+        return mvc.perform(get(API + ruta));
+    }
+
+    protected ResultActions crear(String ruta, String cuerpo) throws Exception {
+        return mvc.perform(post(API + ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+    }
+
+    protected ResultActions editar(String ruta, String cuerpo) throws Exception {
+        return mvc.perform(put(API + ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+    }
+
+    protected ResultActions borrar(String ruta) throws Exception {
+        return mvc.perform(delete(API + ruta));
+    }
+
+    /** Lee la respuesta de un GET como JSON (en UTF-8: MockMvc usa ISO-8859-1 si no se indica). */
+    protected JsonNode leer(String ruta) throws Exception {
+        return json.readTree(obtener(ruta).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+}

@@ -1,5 +1,7 @@
 # Sistema Universidad — Spring Boot + React
 
+[![CI](https://github.com/MatiasLopez3391/Proyecto-Universidad-SpringBoot/actions/workflows/ci.yml/badge.svg)](https://github.com/MatiasLopez3391/Proyecto-Universidad-SpringBoot/actions/workflows/ci.yml)
+
 Sistema de gestión académica universitaria desarrollado como proyecto integrador para la materia **Programación Orientada a Objetos** en el ITU Mendoza.
 
 ---
@@ -101,6 +103,21 @@ npm run dev
 ```
 
 La aplicación React queda disponible en `http://localhost:3000`.
+
+### Tests
+
+```bash
+./gradlew test
+```
+
+No hace falta Docker ni tener la base levantada: las pruebas de integración usan un PostgreSQL 16 embebido, con las mismas migraciones de Flyway y los datos de ejemplo. La base vuelve a su estado inicial después de cada prueba.
+
+| Tipo | Clases | Qué verifica |
+|---|---|---|
+| Capa web | `ManejadorDeErroresTest` | Códigos HTTP y formato RFC 9457 de cada error, con el servicio simulado |
+| Integración | `EdicionTest`, `EliminacionTest`, `ValidacionTest`, `SerializacionTest` | La aplicación completa contra PostgreSQL: relaciones, borrado seguro, composiciones, validaciones y formato de las respuestas |
+
+GitHub Actions ejecuta los tests y compila el frontend en cada `push` (ver `.github/workflows/ci.yml`).
 
 ---
 

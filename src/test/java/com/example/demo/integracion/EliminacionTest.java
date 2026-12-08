@@ -1,0 +1,62 @@
+package com.example.demo.integracion;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Reglas de eliminación: asociaciones que bloquean y composiciones del diagrama UML. */
+class EliminacionTest extends PruebaDeIntegracion {
+
+    @Test
+    @DisplayName("No se puede borrar una universidad con docentes y estudiantes, y no se borra nada")
+    void universidadConAsociadosNoSeBorra() throws Exception {
+        borrar("/universidades/1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "No se puede eliminar porque tiene registros asociados: 3 docentes y 5 estudiantes. "
+                                + "Reasígnalos o elimínalos primero."));
+
+        obtener("/universidades/1").andExpect(status().isOk());
+        obtener("/estudiantes/1").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Se revisan los estudiantes de la ejecución que se borraría en cascada")
+    void proyectoConEstudiantesEnSuEjecucion() throws Exception {
+        borrar("/proyectos-de-grado/1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(
+                        "2 estudiantes en su ejecución del proyecto")));
+    }
+
+    @Test
+    @DisplayName("Borrar un proyecto sin asociados borra su ejecución y sus resultados (composición)")
+    void composicionSeBorraConSuTodo() throws Exception {
+        for (int estudiante : new int[]{5, 6}) {
+            editar("/estudiantes/" + estudiante, "{\"proyectoDeGrado\":{\"id\":2},\"ejecucion\":{\"id\":2}}")
+                    .andExpect(status().isOk());
+        }
+
+        borrar("/proyectos-de-grado/3").andExpect(status().isNoContent());
+
+        obtener("/proyectos-de-grado/3").andExpect(status().isNotFound());
+        obtener("/ejecuciones/3").andExpect(status().isNotFound());
+        obtener("/resultados/3").andExpect(status().isNotFound());
+        obtener("/soluciones/3").andExpect(status().isOk());   // agregación: se conserva
+        obtener("/estudiantes/5").andExpect(status().isOk());  // asociación: se conserva
+    }
+
+    @Test
+    @DisplayName("Un registro sin asociados se borra")
+    void borradoSimple() throws Exception {
+        borrar("/estudiantes/4").andExpect(status().isNoContent());
+        obtener("/estudiantes/4").andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Borrar un registro inexistente responde 404")
+    void borrarInexistente() throws Exception {
+        borrar("/estudiantes/999").andExpect(status().isNotFound());
+    }
+}

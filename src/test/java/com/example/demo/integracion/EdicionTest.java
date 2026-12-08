@@ -1,0 +1,75 @@
+package com.example.demo.integracion;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Crear y editar registros, con sus relaciones. */
+class EdicionTest extends PruebaDeIntegracion {
+
+    @Test
+    @DisplayName("Editar solo el nombre conserva las relaciones del estudiante")
+    void editarConservaRelaciones() throws Exception {
+        editar("/estudiantes/1", "{\"nombre\":\"Matías\",\"apellido\":\"López\",\"aspiranteAGrado\":1}")
+                .andExpect(status().isOk());
+
+        var estudiante = leer("/estudiantes/1");
+        assertThat(estudiante.get("nombre").asText()).isEqualTo("Matías");
+        assertThat(estudiante.at("/universidad/id").asLong()).isEqualTo(1);
+        assertThat(estudiante.at("/docente/id").asLong()).isEqualTo(1);
+        assertThat(estudiante.at("/proyectoDeGrado/id").asLong()).isEqualTo(1);
+        assertThat(estudiante.at("/ejecucion/id").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Una relación se reasigna enviando solo su id y vuelve con su etiqueta")
+    void reasignarRelacion() throws Exception {
+        editar("/estudiantes/1", "{\"universidad\":{\"id\":2}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.universidad.id").value(2))
+                .andExpect(jsonPath("$.universidad.etiqueta").value("UNCuyo"));
+
+        assertThat(leer("/universidades/2").get("cunaDelConocimiento").asText())
+                .as("la universidad referenciada no se modifica").isEqualTo("UNCuyo");
+    }
+
+    @Test
+    @DisplayName("Una relación con id inexistente responde 400 y no guarda ningún cambio")
+    void relacionInexistenteNoGuardaNada() throws Exception {
+        editar("/estudiantes/1", "{\"nombre\":\"Cambiado\",\"universidad\":{\"id\":99}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("No existe el registro con id 99 indicado en el campo universidad."));
+
+        var estudiante = leer("/estudiantes/1");
+        assertThat(estudiante.get("nombre").asText()).isEqualTo("Matias");
+        assertThat(estudiante.at("/universidad/id").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Una relación de muchos a muchos se reemplaza con una lista de ids")
+    void reemplazarDocentesDeEjecucion() throws Exception {
+        editar("/ejecuciones/1", "{\"docentes\":[{\"id\":3},{\"id\":4}]}")
+                .andExpect(status().isOk());
+
+        var docentes = leer("/ejecuciones/1").get("docentes");
+        assertThat(docentes).extracting(d -> d.get("id").asLong()).containsExactlyInAnyOrder(3L, 4L);
+    }
+
+    @Test
+    @DisplayName("POST con un id existente crea un registro nuevo y no sobrescribe el original")
+    void postIgnoraElId() throws Exception {
+        crear("/universidades", "{\"id\":1,\"cunaDelConocimiento\":\"UTN Mendoza\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(10));
+
+        assertThat(leer("/universidades/1").get("cunaDelConocimiento").asText()).isEqualTo("ITU Mendoza");
+    }
+
+    @Test
+    @DisplayName("Editar un registro inexistente responde 404")
+    void editarInexistente() throws Exception {
+        editar("/estudiantes/999", "{\"nombre\":\"x\"}").andExpect(status().isNotFound());
+    }
+}
