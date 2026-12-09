@@ -10,7 +10,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Java 23 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 |
+| Backend | Java 21 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 |
 | Base de datos | PostgreSQL 16 (Docker) · Flyway |
 | Build | Gradle 9.3 |
 | Frontend | React 18 · Vite · Axios |
@@ -70,7 +70,7 @@ universidad-springboot/
 
 ### Requisitos previos
 
-- JDK 23
+- JDK 21
 - Node.js 18+
 - Docker (con Docker Compose)
 - IntelliJ IDEA (recomendado)

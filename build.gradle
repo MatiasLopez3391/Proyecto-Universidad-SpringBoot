@@ -7,6 +7,14 @@ plugins {
 group = 'com.example'
 version = '0.0.1-SNAPSHOT'
 
+java {
+    // Compila y ejecuta con Java 21 (versión de soporte extendido), sin importar
+    // con qué JDK se lance Gradle. Si no está instalado, Gradle avisa al compilar.
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
 repositories {
     mavenCentral()
 }
