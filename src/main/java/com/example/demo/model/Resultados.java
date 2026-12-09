@@ -48,11 +48,6 @@ public class Resultados extends Base {
     @Max(value = 10, message = "debe estar entre 1 y 10")
     private int medidasDeSatisfaccionDeDiferentesAspectos;
 
-    /** Solución a la que corresponden estos resultados. */
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "soluciones_id")
-    private Soluciones soluciones;
-
     /** Ejecución del proyecto de la que emergen estos resultados. */
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ejecucion_id")

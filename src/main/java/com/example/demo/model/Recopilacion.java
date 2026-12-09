@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.util.List;
+
 /**
  * Representa la Recopilación consolidada de los datos recolectados.
  *
@@ -38,6 +40,12 @@ public class Recopilacion extends Base {
     @JoinColumn(name = "recoleccion_id")
     @JsonIgnore
     private RecoleccionDeInformacion recoleccion;
+
+    /** Docentes que participan en la recopilación. */
+    @BloqueaEliminacion(singular = "docente", plural = "docentes")
+    @OneToMany(mappedBy = "recopilacion", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<PersonalDocente> docentes;
 
     @Override
     public String getEtiqueta() {

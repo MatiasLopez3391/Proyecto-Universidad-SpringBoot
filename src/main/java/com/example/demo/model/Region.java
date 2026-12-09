@@ -59,6 +59,12 @@ public class Region extends Base {
     @JsonIgnore
     private List<Problemas> problemas;
 
+    /** Universidades que interactúan con la región. */
+    @BloqueaEliminacion(singular = "universidad", plural = "universidades")
+    @ManyToMany(mappedBy = "regiones", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Universidad> universidades;
+
     @Override
     public String getEtiqueta() {
         return parteEspecificaDelPais;

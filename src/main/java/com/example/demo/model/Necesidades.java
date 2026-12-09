@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.util.List;
+
 /**
  * Representa una Necesidad identificada en el contexto regional.
  *
@@ -36,15 +38,14 @@ public class Necesidades extends Base {
     @JoinColumn(name = "region_id")
     private Region region;
 
-    /** Problema del cual deriva esta necesidad. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "problema_id")
-    private Problemas problema;
-
-    /** Proceso de recolección que relevó esta necesidad. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "recoleccion_id")
-    private RecoleccionDeInformacion recoleccion;
+    /** Interfaces de ingreso por las que se registró la necesidad. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "necesidad_interfaz",
+        joinColumns = @JoinColumn(name = "necesidad_id"),
+        inverseJoinColumns = @JoinColumn(name = "interfaz_id")
+    )
+    private List<InterfazIngresoInformacion> interfaces;
 
     @Override
     public String getEtiqueta() {

@@ -51,9 +51,18 @@ public class PersonalDocente extends Base {
     private int trayectoria;
 
     /** Universidad a la que pertenece el docente. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "docente_universidad",
+        joinColumns = @JoinColumn(name = "docente_id"),
+        inverseJoinColumns = @JoinColumn(name = "universidad_id")
+    )
+    private List<Universidad> universidades;
+
+    /** Recopilación en la que participa el docente, si participa en alguna. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "universidad_id")
-    private Universidad universidad;
+    @JoinColumn(name = "recopilacion_id")
+    private Recopilacion recopilacion;
 
     /** Estudiantes que este docente guía o tutora. */
     @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")

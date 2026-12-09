@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.util.List;
+
 /**
  * Representa un Estudiante matriculado en el sistema universitario.
  *
@@ -55,6 +57,15 @@ public class Estudiante extends Base {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ejecucion_id")
     private EjecucionDelProyecto ejecucion;
+
+    /** Soluciones que piensa el estudiante. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "estudiante_solucion",
+        joinColumns = @JoinColumn(name = "estudiante_id"),
+        inverseJoinColumns = @JoinColumn(name = "solucion_id")
+    )
+    private List<Soluciones> soluciones;
 
     @Override
     public String getEtiqueta() {

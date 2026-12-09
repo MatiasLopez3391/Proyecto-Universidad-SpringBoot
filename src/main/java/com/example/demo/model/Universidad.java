@@ -43,7 +43,7 @@ public class Universidad extends Base {
 
     /** Docentes que pertenecen a esta universidad. */
     @BloqueaEliminacion(singular = "docente", plural = "docentes")
-    @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
+    @ManyToMany(mappedBy = "universidades", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<PersonalDocente> listaDocentes;
 
@@ -52,6 +52,21 @@ public class Universidad extends Base {
     @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Estudiante> listaEstudiantes;
+
+    /** Regiones con las que interactúa la universidad. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "universidad_region",
+        joinColumns = @JoinColumn(name = "universidad_id"),
+        inverseJoinColumns = @JoinColumn(name = "region_id")
+    )
+    private List<Region> regiones;
+
+    /** Recolecciones de información que hizo la universidad. */
+    @BloqueaEliminacion(singular = "recolección de información", plural = "recolecciones de información")
+    @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<RecoleccionDeInformacion> recolecciones;
 
     @Override
     public String getEtiqueta() {

@@ -1,9 +1,12 @@
 package com.example.demo.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
+
+import java.util.List;
 
 /**
  * Representa las Soluciones propuestas por un Proyecto de Grado.
@@ -37,12 +40,11 @@ public class Soluciones extends Base {
     @OneToOne(mappedBy = "soluciones")
     private ProyectoDeGrado proyectoDeGrado;
 
-    /** Resultados obtenidos al implementar esta solución. */
-    @BloqueaEliminacion(singular = "resultado")
-    // Lado inverso: se modifica desde la otra entidad.
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    @OneToOne(mappedBy = "soluciones")
-    private Resultados resultados;
+    /** Estudiantes que pensaron esta solución. */
+    @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
+    @ManyToMany(mappedBy = "soluciones", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Estudiante> estudiantes;
 
     @Override
     public String getEtiqueta() {
