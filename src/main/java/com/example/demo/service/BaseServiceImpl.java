@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceContext;
 import jakarta.validation.ConstraintViolation;
@@ -31,6 +32,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -174,6 +177,8 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * universidad con estudiantes no se borra hasta reasignarlos o eliminarlos.
      * También revisa las partes que se eliminarían en cascada (composiciones),
      * porque borrarlas podría dejar registros huérfanos.
+     * Antes de borrar, quita las referencias a la entidad que guardan sus
+     * relacionadas (ver {@link #desvincular(Object)}).
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -184,6 +189,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             throw new EntidadEnUsoException("No se puede eliminar porque tiene registros asociados: "
                     + asociados + ". Reasígnalos o elimínalos primero.");
         }
+        desvincular(entidad);
         try {
             baseRepository.delete(entidad);
             baseRepository.flush();
@@ -311,9 +317,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
                     continue;
                 }
                 campo.setAccessible(true);
-                Object valor = leer(campo, objeto);
-                Collection<?> registros = valor instanceof Collection<?> lista ? lista
-                        : (valor == null ? List.of() : List.of(valor));
+                Collection<?> registros = comoColeccion(leer(campo, objeto));
                 if (regla != null && !registros.isEmpty()) {
                     int cantidad = registros.size();
                     String nombre = cantidad == 1 || regla.plural().isEmpty() ? regla.singular() : regla.plural();
@@ -327,6 +331,127 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             }
         }
         return partes;
+    }
+
+    /**
+     * Quita las referencias a la entidad que guardan sus relacionadas en el
+     * lado inverso de una relación bidireccional (el campo con {@code mappedBy}).
+     *
+     * <p>JPA pide mantener los dos lados de una relación bidireccional. Por
+     * ejemplo, al borrar un proyecto, su solución sigue cargada en memoria y
+     * su campo {@code proyectoDeGrado} apunta al proyecto borrado: desde
+     * Hibernate 6.6, eso hace fallar el borrado.</p>
+     *
+     * <p>Se tienen en cuenta la entidad y las partes de sus {@link Composicion}
+     * (que se borran con ella). Solo se tocan las referencias que guardan los
+     * registros que <em>no</em> se borran: las de las partes hacia su todo se
+     * conservan, porque el borrado en cascada las sigue. Las colecciones que
+     * todavía no se cargaron se dejan como están: no guardan referencias en
+     * memoria y cargarlas solo agregaría consultas.</p>
+     *
+     * @param entidad registro que se va a eliminar
+     */
+    private void desvincular(Object entidad) {
+        Set<Object> aBorrar = Collections.newSetFromMap(new IdentityHashMap<>());
+        reunirConSusPartes(Hibernate.unproxy(entidad), aBorrar);
+        for (Object objeto : aBorrar) {
+            for (Class<?> clase = objeto.getClass(); clase != null; clase = clase.getSuperclass()) {
+                for (Field campo : clase.getDeclaredFields()) {
+                    if (!esLadoDuenio(campo)) {
+                        continue;
+                    }
+                    campo.setAccessible(true);
+                    for (Object relacionada : comoColeccion(leer(campo, objeto))) {
+                        if (!Hibernate.isInitialized(relacionada)) {
+                            continue;
+                        }
+                        Object real = Hibernate.unproxy(relacionada);
+                        Field inverso = ladoInverso(real.getClass(), campo);
+                        if (inverso == null || aBorrar.contains(real)) {
+                            continue;
+                        }
+                        Object referencia = leer(inverso, real);
+                        if (referencia instanceof Collection<?> lista) {
+                            if (Hibernate.isInitialized(lista)) {
+                                lista.removeIf(elemento -> Hibernate.unproxy(elemento) == objeto);
+                            }
+                        } else if (referencia != null && Hibernate.unproxy(referencia) == objeto) {
+                            escribir(inverso, real, null);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Agrega a {@code destino} el objeto y, recursivamente, las partes de sus {@link Composicion}. */
+    private void reunirConSusPartes(Object objeto, Set<Object> destino) {
+        if (!destino.add(objeto)) {
+            return;
+        }
+        for (Class<?> clase = objeto.getClass(); clase != null; clase = clase.getSuperclass()) {
+            for (Field campo : clase.getDeclaredFields()) {
+                if (campo.isAnnotationPresent(Composicion.class)) {
+                    campo.setAccessible(true);
+                    for (Object parte : comoColeccion(leer(campo, objeto))) {
+                        reunirConSusPartes(Hibernate.unproxy(parte), destino);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Indica si el campo es el lado dueño de una relación (el que tiene la clave foránea). */
+    private static boolean esLadoDuenio(Field campo) {
+        return campo.isAnnotationPresent(ManyToOne.class)
+                || (campo.isAnnotationPresent(OneToOne.class) && campo.getAnnotation(OneToOne.class).mappedBy().isEmpty())
+                || (campo.isAnnotationPresent(ManyToMany.class) && campo.getAnnotation(ManyToMany.class).mappedBy().isEmpty());
+    }
+
+    /**
+     * Busca en una clase el lado inverso de una relación: el campo cuyo
+     * {@code mappedBy} nombra al campo dueño <em>y</em> cuyo tipo es la clase
+     * que declara ese campo.
+     *
+     * <p>Comparar solo el nombre no alcanza: {@code Soluciones} tiene dos
+     * lados inversos con {@code mappedBy = "soluciones"}, uno que viene de
+     * {@code ProyectoDeGrado} y otro de {@code Resultados}.</p>
+     *
+     * @return el campo, accesible, o {@code null} si la relación es unidireccional
+     */
+    private static Field ladoInverso(Class<?> clase, Field duenio) {
+        for (Class<?> actual = clase; actual != null; actual = actual.getSuperclass()) {
+            for (Field campo : actual.getDeclaredFields()) {
+                String mappedBy = campo.isAnnotationPresent(OneToOne.class) ? campo.getAnnotation(OneToOne.class).mappedBy()
+                        : campo.isAnnotationPresent(OneToMany.class) ? campo.getAnnotation(OneToMany.class).mappedBy()
+                        : campo.isAnnotationPresent(ManyToMany.class) ? campo.getAnnotation(ManyToMany.class).mappedBy()
+                        : "";
+                if (mappedBy.equals(duenio.getName())
+                        && tipoRelacionado(campo).isAssignableFrom(duenio.getDeclaringClass())) {
+                    campo.setAccessible(true);
+                    return campo;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Devuelve la clase del otro extremo de una relación: el tipo del campo o el de los elementos de la colección. */
+    private static Class<?> tipoRelacionado(Field campo) {
+        if (Collection.class.isAssignableFrom(campo.getType())
+                && campo.getGenericType() instanceof ParameterizedType generico
+                && generico.getActualTypeArguments()[0] instanceof Class<?> elemento) {
+            return elemento;
+        }
+        return campo.getType();
+    }
+
+    /** Trata un valor de relación como colección: una lista tal cual, un registro como lista de uno. */
+    private static Collection<?> comoColeccion(Object valor) {
+        if (valor instanceof Collection<?> lista) {
+            return lista;
+        }
+        return valor == null ? List.of() : List.of(valor);
     }
 
     /** Lee un campo por reflexión; los campos de las entidades siempre son accesibles. */
