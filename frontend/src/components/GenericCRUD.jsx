@@ -45,6 +45,13 @@ export default function GenericCRUD({ title, service, fields }) {
 
   useEffect(() => { load(); cargarOpciones(); }, []);
 
+  // En una relación uno a uno (campo con "unico"), cada opción puede pertenecer a un solo
+  // registro. Devuelve el otro registro que ya la tiene, o undefined si está libre.
+  // El backend hace el mismo control; esto solo evita elegir una opción que va a fallar.
+  const ocupadaPor = (f, id) => f.unico
+    ? items.find(item => item.id !== editing?.id && item[f.name]?.id === id)
+    : undefined;
+
   // Valor de una celda: las relaciones llegan como {id, etiqueta}.
   const mostrar = (f, valor) => {
     if (valor === null || valor === undefined) return '—';
@@ -202,7 +209,14 @@ export default function GenericCRUD({ title, service, fields }) {
                               onChange={e => setFormData({...formData, [f.name]: e.target.value})}
                           >
                             <option value="">— Sin asignar —</option>
-                            {(opciones[f.name] ?? []).map(o => <option key={o.id} value={o.id}>{o.etiqueta}</option>)}
+                            {(opciones[f.name] ?? []).map(o => {
+                              const duenio = ocupadaPor(f, o.id);
+                              return (
+                                <option key={o.id} value={o.id} disabled={!!duenio}>
+                                  {duenio ? `${o.etiqueta} (ya pertenece a: ${duenio.etiqueta})` : o.etiqueta}
+                                </option>
+                              );
+                            })}
                           </select>
                       ) : (
                           <input
