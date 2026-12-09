@@ -8,6 +8,7 @@ import com.example.demo.model.Base;
 import com.example.demo.model.BloqueaEliminacion;
 import com.example.demo.model.Composicion;
 import com.example.demo.repository.BaseRepository;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.FlushModeType;
 import jakarta.persistence.ManyToMany;
@@ -111,14 +112,18 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Override
     @Transactional(readOnly = true)
     public List<E> findAll() {
-        return baseRepository.findAll();
+        List<E> registros = baseRepository.findAll();
+        registros.forEach(this::cargarParaRespuesta);
+        return registros;
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<E> findAll(Pageable pageable) {
-        return baseRepository.findAll(pageable);
+        Page<E> pagina = baseRepository.findAll(pageable);
+        pagina.forEach(this::cargarParaRespuesta);
+        return pagina;
     }
 
     /**
@@ -128,6 +133,11 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Override
     @Transactional(readOnly = true)
     public E findById(ID id) {
+        return cargarParaRespuesta(buscar(id));
+    }
+
+    /** Busca un registro por id o lanza {@link RecursoNoEncontradoException} (404). */
+    private E buscar(ID id) {
         return baseRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe ningún registro con id " + id + "."));
     }
@@ -143,7 +153,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         validar(entity);
         resolverRelaciones(entity);
         verificarUnoAUno(entity);
-        return baseRepository.save(entity);
+        return cargarParaRespuesta(baseRepository.save(entity));
     }
 
     /**
@@ -159,7 +169,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         if (!(cambios instanceof ObjectNode objeto)) {
             throw new DatosInvalidosException("El cuerpo del pedido debe ser un objeto JSON.");
         }
-        E existing = findById(id);
+        E existing = buscar(id);
         objeto.remove("id");
         try {
             objectMapper.readerForUpdating(existing).readValue(cambios);
@@ -169,7 +179,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         validar(existing);
         resolverRelaciones(existing);
         verificarUnoAUno(existing);
-        return baseRepository.save(existing);
+        return cargarParaRespuesta(baseRepository.save(existing));
     }
 
     /**
@@ -185,7 +195,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(ID id) {
-        E entidad = findById(id);
+        E entidad = buscar(id);
         String asociados = describirAsociados(entidad);
         if (asociados != null) {
             throw new EntidadEnUsoException("No se puede eliminar porque tiene registros asociados: "
@@ -221,6 +231,36 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             errores.merge(violacion.getPropertyPath().toString(), violacion.getMessage(), (a, b) -> a + "; " + b);
         }
         throw new ValidacionException(errores);
+    }
+
+    /**
+     * Carga, dentro de la transacción, lo que la respuesta JSON va a leer.
+     *
+     * <p>Con {@code spring.jpa.open-in-view=false}, la sesión de Hibernate se
+     * cierra al salir del servicio, antes de que se arme el JSON. Cada
+     * relación se responde como {@code {id, etiqueta}} (ver
+     * {@code ReferenciasModule}), y la etiqueta puede navegar otras
+     * relaciones: la de una ejecución usa el título de su proyecto. Por eso
+     * se calcula acá la etiqueta del registro y la de cada relación que va
+     * en la respuesta, y así Hibernate carga todo lo necesario.</p>
+     *
+     * @param entidad registro que se va a devolver
+     * @return el mismo registro
+     */
+    private E cargarParaRespuesta(E entidad) {
+        entidad.getEtiqueta();
+        for (Class<?> clase = Hibernate.getClass(entidad); clase != null; clase = clase.getSuperclass()) {
+            for (Field campo : clase.getDeclaredFields()) {
+                if (campo.isAnnotationPresent(JsonIgnore.class) || !Base.class.isAssignableFrom(tipoRelacionado(campo))) {
+                    continue;
+                }
+                campo.setAccessible(true);
+                for (Object relacionada : comoColeccion(leer(campo, entidad))) {
+                    ((Base) Hibernate.unproxy(relacionada)).getEtiqueta();
+                }
+            }
+        }
+        return entidad;
     }
 
     /**

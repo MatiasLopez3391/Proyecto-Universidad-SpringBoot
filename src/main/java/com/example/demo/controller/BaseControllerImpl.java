@@ -19,8 +19,9 @@ import java.io.Serializable;
  * <p>Los endpoints no capturan excepciones: los errores del servicio
  * los traduce {@link ManejadorDeErrores} al código HTTP que corresponde.</p>
  *
- * <p>{@code @CrossOrigin(origins = "*")} permite el acceso desde el
- * frontend React corriendo en {@code http://localhost:3000}.</p>
+ * <p>No hace falta habilitar CORS: el frontend llama a {@code /api} en su
+ * propio origen y Vite reenvía esas llamadas al backend (ver
+ * {@code frontend/vite.config.js}).</p>
  *
  * @param <E>  tipo de la entidad
  * @param <ID> tipo del identificador
@@ -32,7 +33,6 @@ import java.io.Serializable;
  * @see BaseController
  * @see BaseService
  */
-@CrossOrigin(origins = "*")
 public abstract class BaseControllerImpl<E extends Base, ID extends Serializable,
         S extends BaseService<E, ID>> implements BaseController<E, ID> {
 

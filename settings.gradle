@@ -1,0 +1,2 @@
+// Nombre del proyecto: lo usa Gradle y el archivo .jar que genera.
+rootProject.name = 'universidad-springboot'
