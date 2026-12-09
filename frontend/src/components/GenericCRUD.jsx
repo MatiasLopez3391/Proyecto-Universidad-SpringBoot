@@ -15,7 +15,7 @@ export default function GenericCRUD({ title, service, fields }) {
 
   const initForm = () => {
     const init = {};
-    fields.forEach(f => init[f.name] = f.multiple ? [] : '');
+    fields.forEach(f => init[f.name] = f.multiple ? [] : f.type === 'boolean' ? false : '');
     return init;
   };
 
@@ -58,6 +58,7 @@ export default function GenericCRUD({ title, service, fields }) {
     if (f.multiple) return valor.length ? valor.map(v => v.etiqueta).join(', ') : '—';
     if (f.relacion) return valor.etiqueta;
     if (f.opciones) return f.opciones.find(o => o.valor === valor)?.texto ?? String(valor);
+    if (f.type === 'boolean') return valor ? 'Sí' : 'No';
     return String(valor);
   };
 
@@ -218,6 +219,15 @@ export default function GenericCRUD({ title, service, fields }) {
                               );
                             })}
                           </select>
+                      ) : f.type === 'boolean' ? (
+                          <label className="form-check">
+                            <input
+                                type="checkbox"
+                                checked={!!formData[f.name]}
+                                onChange={e => setFormData({...formData, [f.name]: e.target.checked})}
+                            />
+                            Sí
+                          </label>
                       ) : (
                           <input
                               className="form-input"
