@@ -21,7 +21,7 @@ import lombok.*;
  * @since 2026
  */
 @Entity @Table(name = "recopilacion")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Recopilacion extends Base {
 
     /** Datos con mayor consenso o apoyo entre los relevados. */

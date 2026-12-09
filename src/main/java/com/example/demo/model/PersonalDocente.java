@@ -22,7 +22,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "personal_docente")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class PersonalDocente extends Base {
 
     /** Nombre de pila del docente. */

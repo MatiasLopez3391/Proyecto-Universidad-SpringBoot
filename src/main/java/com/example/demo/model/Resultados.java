@@ -21,7 +21,7 @@ import lombok.*;
  * @since 2026
  */
 @Entity @Table(name = "resultados")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Resultados extends Base {
 
     /**
