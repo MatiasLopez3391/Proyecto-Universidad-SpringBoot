@@ -4,14 +4,10 @@ import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
 import com.example.demo.exception.ValidacionException;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.example.demo.model.Base;
 import com.example.demo.model.BloqueaEliminacion;
 import com.example.demo.model.Composicion;
 import com.example.demo.repository.BaseRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
@@ -26,7 +22,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+
 import java.io.Serializable;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
@@ -160,10 +160,8 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         objeto.remove("id");
         try {
             objectMapper.readerForUpdating(existing).readValue(cambios);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw DatosInvalidosException.desdeJson(e);
-        } catch (IOException e) {
-            throw new DatosInvalidosException("El cuerpo del pedido no es un JSON válido.");
         }
         validar(existing);
         resolverRelaciones(existing);

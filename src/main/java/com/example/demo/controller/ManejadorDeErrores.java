@@ -4,7 +4,7 @@ import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
 import com.example.demo.exception.ValidacionException;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -104,7 +104,7 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
                                                                   HttpHeaders headers,
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
-        String detalle = ex.getCause() instanceof JsonProcessingException jackson
+        String detalle = ex.getCause() instanceof JacksonException jackson
                 ? DatosInvalidosException.desdeJson(jackson).getMessage()
                 : "El cuerpo del pedido no es un JSON válido.";
         return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detalle), headers, status, request);

@@ -16,7 +16,7 @@ class EdicionTest extends PruebaDeIntegracion {
                 .andExpect(status().isOk());
 
         var estudiante = leer("/estudiantes/1");
-        assertThat(estudiante.get("nombre").asText()).isEqualTo("Matías");
+        assertThat(estudiante.get("nombre").asString()).isEqualTo("Matías");
         assertThat(estudiante.at("/universidad/id").asLong()).isEqualTo(1);
         assertThat(estudiante.at("/docente/id").asLong()).isEqualTo(1);
         assertThat(estudiante.at("/proyectoDeGrado/id").asLong()).isEqualTo(1);
@@ -31,7 +31,7 @@ class EdicionTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.universidad.id").value(2))
                 .andExpect(jsonPath("$.universidad.etiqueta").value("UNCuyo"));
 
-        assertThat(leer("/universidades/2").get("cunaDelConocimiento").asText())
+        assertThat(leer("/universidades/2").get("cunaDelConocimiento").asString())
                 .as("la universidad referenciada no se modifica").isEqualTo("UNCuyo");
     }
 
@@ -43,7 +43,7 @@ class EdicionTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.detail").value("No existe el registro con id 99 indicado en el campo universidad."));
 
         var estudiante = leer("/estudiantes/1");
-        assertThat(estudiante.get("nombre").asText()).isEqualTo("Matias");
+        assertThat(estudiante.get("nombre").asString()).isEqualTo("Matias");
         assertThat(estudiante.at("/universidad/id").asLong()).isEqualTo(1);
     }
 
@@ -64,7 +64,7 @@ class EdicionTest extends PruebaDeIntegracion {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(10));
 
-        assertThat(leer("/universidades/1").get("cunaDelConocimiento").asText()).isEqualTo("ITU Mendoza");
+        assertThat(leer("/universidades/1").get("cunaDelConocimiento").asString()).isEqualTo("ITU Mendoza");
     }
 
     @Test
