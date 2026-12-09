@@ -42,6 +42,35 @@ class ValidacionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    @DisplayName("Una relación uno a uno no puede apuntar a un registro que ya pertenece a otro")
+    void unoAUnoOcupado() throws Exception {
+        // La solución 1 pertenece al proyecto 1.
+        crear("/proyectos-de-grado", "{\"titulo\":\"X\",\"costo\":1,\"tiempoDeRealizacion\":1,\"viabilidad\":1,\"soluciones\":{\"id\":1}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.soluciones").value("ya pertenece a 'Sistema de Gestion Academica ITU'"));
+
+        // La ejecución 1 tiene el resultado 1: el resultado 2 no puede tomarla.
+        editar("/resultados/2", "{\"ejecucion\":{\"id\":1}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.ejecucion").value(
+                        "ya pertenece a 'Parcial - modulos de inscripcion y notas completados'"));
+        assertThat(leer("/resultados/2").get("ejecucion").get("id").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Conservar la propia relación uno a uno, o elegir una libre, no es conflicto")
+    void unoAUnoPropioOLibre() throws Exception {
+        editar("/proyectos-de-grado/1", "{\"viabilidad\":9,\"soluciones\":{\"id\":1}}")
+                .andExpect(status().isOk());
+
+        // Al quitarle la solución al proyecto 3, otro proyecto puede usarla.
+        editar("/proyectos-de-grado/3", "{\"soluciones\":null}").andExpect(status().isOk());
+        crear("/proyectos-de-grado", "{\"titulo\":\"X\",\"costo\":1,\"tiempoDeRealizacion\":1,\"viabilidad\":1,\"soluciones\":{\"id\":3}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.soluciones.id").value(3));
+    }
+
+    @Test
     @DisplayName("Una edición inválida no modifica el registro")
     void edicionInvalidaNoGuarda() throws Exception {
         editar("/estudiantes/1", "{\"nombre\":\"   \"}")
