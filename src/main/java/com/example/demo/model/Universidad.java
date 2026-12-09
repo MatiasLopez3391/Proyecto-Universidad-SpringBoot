@@ -38,15 +38,8 @@ public class Universidad extends Base {
     @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String diferentesCarreras;
 
-    /** Indica gestión privada. Valores: {@code "Sí"} / {@code "No"}. */
-    @Pattern(regexp = "Sí|No", message = "debe ser \"Sí\" o \"No\"")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
-    private String privada;
-
-    /** Indica gestión pública. Valores: {@code "Sí"} / {@code "No"}. */
-    @Pattern(regexp = "Sí|No", message = "debe ser \"Sí\" o \"No\"")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
-    private String publica;
+    /** {@code true} si la universidad es de gestión pública; {@code false} si es privada. */
+    private boolean esPublica;
 
     /** Docentes que pertenecen a esta universidad. */
     @BloqueaEliminacion(singular = "docente", plural = "docentes")

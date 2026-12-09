@@ -91,20 +91,20 @@ class ValidacionTest extends PruebaDeIntegracion {
     @Test
     @DisplayName("El estado de la ejecución solo acepta los valores del enum")
     void estadoDeLaEjecucion() throws Exception {
-        editar("/ejecuciones/1", "{\"proyectoDeGradoTerminado\":\"Terminado\"}")
+        editar("/ejecuciones/1", "{\"estado\":\"Terminado\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(
                         "Valores permitidos: PENDIENTE, EN_CURSO, PAUSADO, FINALIZADO, CANCELADO")));
 
-        editar("/ejecuciones/1", "{\"proyectoDeGradoTerminado\":\"PAUSADO\"}")
+        editar("/ejecuciones/1", "{\"estado\":\"PAUSADO\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.proyectoDeGradoTerminado").value("PAUSADO"));
+                .andExpect(jsonPath("$.estado").value("PAUSADO"));
     }
 
     @Test
     @DisplayName("La migración V3 convierte los estados de texto de los datos de ejemplo")
     void migracionDeEstados() throws Exception {
-        obtener("/ejecuciones/1").andExpect(jsonPath("$.proyectoDeGradoTerminado").value("EN_CURSO"));
-        obtener("/ejecuciones/3").andExpect(jsonPath("$.proyectoDeGradoTerminado").value("FINALIZADO"));
+        obtener("/ejecuciones/1").andExpect(jsonPath("$.estado").value("EN_CURSO"));
+        obtener("/ejecuciones/3").andExpect(jsonPath("$.estado").value("FINALIZADO"));
     }
 }
