@@ -71,7 +71,7 @@ universidad-springboot/
 ### Requisitos previos
 
 - JDK 21
-- Node.js 18+
+- Node.js 22 (o 20.19+)
 - Docker (con Docker Compose)
 - IntelliJ IDEA (recomendado)
 
