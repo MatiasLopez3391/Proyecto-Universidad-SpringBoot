@@ -10,7 +10,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Java 23 · Spring Boot 3.2.5 · Hibernate 6 · Spring Data JPA |
+| Backend | Java 23 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 |
 | Base de datos | PostgreSQL 16 (Docker) · Flyway |
 | Build | Gradle 9.3 |
 | Frontend | React 18 · Vite · Axios |
@@ -25,7 +25,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 universidad-springboot/
 ├── src/main/java/com/example/demo/
 │   ├── UniversidadApplication.java     # Punto de entrada Spring Boot
-│   ├── JacksonConfig.java              # Configuración JSON (Hibernate6Module)
+│   ├── JacksonConfig.java              # Configuración JSON (relaciones como {id, etiqueta})
 │   ├── config/ReferenciasModule.java   # Relaciones en JSON como {id, etiqueta}
 │   ├── exception/                      # Excepciones propias (EntidadEnUsoException)
 │   ├── model/                          # 13 entidades JPA
@@ -140,11 +140,9 @@ Los errores siguen el estándar [RFC 9457 (Problem Details)](https://www.rfc-edi
 
 ```json
 {
-  "type": "about:blank",
   "title": "Not Found",
   "status": 404,
-  "detail": "No existe ningún registro con id 999.",
-  "instance": "/api/v1/estudiantes/999"
+  "detail": "No existe ningún registro con id 999."
 }
 ```
 

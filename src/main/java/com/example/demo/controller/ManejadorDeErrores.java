@@ -29,11 +29,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * y esta forma:</p>
  * <pre>
  * {
- *   "type": "about:blank",
  *   "title": "Not Found",
  *   "status": 404,
- *   "detail": "No existe ningún registro con id 999.",
- *   "instance": "/api/v1/estudiantes/999"
+ *   "detail": "No existe ningún registro con id 999."
  * }
  * </pre>
  *
