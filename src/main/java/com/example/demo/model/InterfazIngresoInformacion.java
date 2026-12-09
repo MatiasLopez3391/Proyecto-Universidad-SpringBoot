@@ -23,7 +23,7 @@ import lombok.*;
  * @since 2026
  */
 @Entity @Table(name = "interfaz_ingreso_informacion")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class InterfazIngresoInformacion extends Base {
 
     /**

@@ -26,7 +26,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "universidad")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Universidad extends Base {
 
     /** Nombre histórico o fundacional de la institución. */

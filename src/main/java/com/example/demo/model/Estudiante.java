@@ -20,7 +20,7 @@ import lombok.*;
  * @since 2026
  */
 @Entity @Table(name = "estudiante")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Estudiante extends Base {
 
     /** Nombre de pila del estudiante. */

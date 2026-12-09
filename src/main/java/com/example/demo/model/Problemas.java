@@ -24,7 +24,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "problemas")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Problemas extends Base {
 
     /** Descripción detallada del problema identificado. */

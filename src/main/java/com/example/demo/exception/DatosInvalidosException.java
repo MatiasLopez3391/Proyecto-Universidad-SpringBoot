@@ -1,12 +1,12 @@
 package com.example.demo.exception;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
-import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -29,7 +29,7 @@ public class DatosInvalidosException extends RuntimeException {
      * @param error excepción lanzada por Jackson
      * @return la excepción con un mensaje legible
      */
-    public static DatosInvalidosException desdeJson(JsonProcessingException error) {
+    public static DatosInvalidosException desdeJson(JacksonException error) {
         if (error instanceof UnrecognizedPropertyException campo) {
             return new DatosInvalidosException("El campo '" + campo.getPropertyName() + "' no existe.");
         }
@@ -40,16 +40,26 @@ public class DatosInvalidosException extends RuntimeException {
                     + campo(formato) + "'. Valores permitidos: " + permitidos + ".");
         }
         if (error instanceof MismatchedInputException tipo && !tipo.getPath().isEmpty()) {
+            // Un número vacío, nulo o con texto: Jackson 3 ya no lo convierte en 0.
+            if (esNumero(tipo.getTargetType())) {
+                return new DatosInvalidosException("El campo '" + campo(tipo) + "' debe ser un número.");
+            }
             return new DatosInvalidosException("El campo '" + campo(tipo) + "' tiene un tipo de dato incorrecto.");
         }
         return new DatosInvalidosException("El cuerpo del pedido no es un JSON válido.");
     }
 
     /** Nombre del campo donde falló la lectura, por ejemplo {@code "viabilidad"}. */
-    private static String campo(JsonMappingException error) {
+    private static String campo(JacksonException error) {
         return error.getPath().stream()
-                .map(JsonMappingException.Reference::getFieldName)
-                .filter(nombre -> nombre != null)
+                .map(JacksonException.Reference::getPropertyName)
+                .filter(Objects::nonNull)
                 .collect(Collectors.joining("."));
+    }
+
+    /** Indica si el campo destino es numérico: {@code int}, {@code Integer}, {@code double}, etc. */
+    private static boolean esNumero(Class<?> tipo) {
+        return tipo != null && (Number.class.isAssignableFrom(tipo)
+                || (tipo.isPrimitive() && tipo != boolean.class && tipo != char.class));
     }
 }

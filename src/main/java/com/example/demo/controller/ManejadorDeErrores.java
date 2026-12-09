@@ -4,7 +4,7 @@ import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
 import com.example.demo.exception.ValidacionException;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -29,11 +29,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * y esta forma:</p>
  * <pre>
  * {
- *   "type": "about:blank",
  *   "title": "Not Found",
  *   "status": 404,
- *   "detail": "No existe ningún registro con id 999.",
- *   "instance": "/api/v1/estudiantes/999"
+ *   "detail": "No existe ningún registro con id 999."
  * }
  * </pre>
  *
@@ -104,7 +102,7 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
                                                                   HttpHeaders headers,
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
-        String detalle = ex.getCause() instanceof JsonProcessingException jackson
+        String detalle = ex.getCause() instanceof JacksonException jackson
                 ? DatosInvalidosException.desdeJson(jackson).getMessage()
                 : "El cuerpo del pedido no es un JSON válido.";
         return handleExceptionInternal(ex, ProblemDetail.forStatusAndDetail(status, detalle), headers, status, request);

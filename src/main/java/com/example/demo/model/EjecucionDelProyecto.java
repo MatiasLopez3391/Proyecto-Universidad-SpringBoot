@@ -28,7 +28,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "ejecucion_del_proyecto")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class EjecucionDelProyecto extends Base {
 
     /**

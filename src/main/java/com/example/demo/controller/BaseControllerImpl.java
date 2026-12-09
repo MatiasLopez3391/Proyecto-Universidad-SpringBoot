@@ -2,7 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.model.Base;
 import com.example.demo.service.BaseService;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

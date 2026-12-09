@@ -24,7 +24,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "region")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Region extends Base {
 
     /** Aspectos sociales y culturales predominantes en la región. */

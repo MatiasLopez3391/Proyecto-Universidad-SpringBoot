@@ -25,7 +25,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "recoleccion_de_informacion")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class RecoleccionDeInformacion extends Base {
 
     /** Datos recabados directamente de las personas afectadas por el problema. */

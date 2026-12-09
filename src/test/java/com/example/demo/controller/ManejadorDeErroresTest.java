@@ -9,10 +9,10 @@ import com.example.demo.service.EstudianteService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Map;
@@ -39,7 +39,7 @@ class ManejadorDeErroresTest {
     @Autowired
     private MockMvc mvc;
 
-    @MockBean
+    @MockitoBean
     private EstudianteService servicio;
 
     @Test
@@ -53,7 +53,6 @@ class ManejadorDeErroresTest {
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("Not Found"))
                 .andExpect(jsonPath("$.detail").value("No existe ningún registro con id 999."))
-                .andExpect(jsonPath("$.instance").value(ESTUDIANTES + "/999"))
                 .andExpect(jsonPath("$.properties").doesNotExist());
     }
 

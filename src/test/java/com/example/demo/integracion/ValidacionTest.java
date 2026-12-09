@@ -29,13 +29,26 @@ class ValidacionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    @DisplayName("Un número vacío se rechaza en lugar de guardarse como 0")
+    void numeroVacio() throws Exception {
+        // Así llega desde el formulario un campo numérico que el usuario dejó en blanco.
+        crear("/proyectos-de-grado", "{\"titulo\":\"X\",\"costo\":\"\",\"tiempoDeRealizacion\":6,\"viabilidad\":5}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El campo 'costo' debe ser un número."));
+
+        editar("/proyectos-de-grado/1", "{\"viabilidad\":null}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El campo 'viabilidad' debe ser un número."));
+    }
+
+    @Test
     @DisplayName("Una edición inválida no modifica el registro")
     void edicionInvalidaNoGuarda() throws Exception {
         editar("/estudiantes/1", "{\"nombre\":\"   \"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.nombre").value("es obligatorio"));
 
-        assertThat(leer("/estudiantes/1").get("nombre").asText()).isEqualTo("Matias");
+        assertThat(leer("/estudiantes/1").get("nombre").asString()).isEqualTo("Matias");
     }
 
     @Test

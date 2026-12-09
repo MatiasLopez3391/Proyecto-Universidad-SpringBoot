@@ -19,7 +19,7 @@ import lombok.*;
  * @since 2026
  */
 @Entity @Table(name = "soluciones")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Soluciones extends Base {
 
     /**

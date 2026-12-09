@@ -23,7 +23,7 @@ import lombok.*;
  * @since 2026
  */
 @Entity @Table(name = "necesidades")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class Necesidades extends Base {
 
     /** Descripción de la necesidad identificada. */

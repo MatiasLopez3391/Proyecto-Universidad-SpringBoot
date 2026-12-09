@@ -21,7 +21,7 @@ import java.util.List;
  * @since 2026
  */
 @Entity @Table(name = "proyecto_de_grado")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter @Setter @NoArgsConstructor
 public class ProyectoDeGrado extends Base {
 
     /** Título oficial del proyecto de grado. */

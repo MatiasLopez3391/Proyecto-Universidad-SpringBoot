@@ -48,6 +48,39 @@ class EliminacionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    @DisplayName("Borrar una ejecución sin estudiantes borra sus resultados y deja su proyecto")
+    void borrarEjecucionDirectamente() throws Exception {
+        for (int estudiante : new int[]{5, 6}) {
+            editar("/estudiantes/" + estudiante, "{\"ejecucion\":{\"id\":2}}").andExpect(status().isOk());
+        }
+
+        borrar("/ejecuciones/3").andExpect(status().isNoContent());
+
+        obtener("/ejecuciones/3").andExpect(status().isNotFound());
+        obtener("/resultados/3").andExpect(status().isNotFound());   // composición: se borra con la ejecución
+        obtener("/proyectos-de-grado/3").andExpect(status().isOk()); // el proyecto queda, ahora sin ejecución
+    }
+
+    @Test
+    @DisplayName("Borrar un resultado deja su solución y su ejecución")
+    void borrarResultadoDirectamente() throws Exception {
+        borrar("/resultados/1").andExpect(status().isNoContent());
+
+        obtener("/resultados/1").andExpect(status().isNotFound());
+        obtener("/soluciones/1").andExpect(status().isOk());
+        obtener("/ejecuciones/1").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Borrar una recopilación y una interfaz deja la recolección a la que pertenecen")
+    void borrarPartesDeLaRecoleccion() throws Exception {
+        borrar("/recopilaciones/1").andExpect(status().isNoContent());
+        borrar("/interfaces-ingreso/1").andExpect(status().isNoContent());
+
+        obtener("/recolecciones/1").andExpect(status().isOk());
+    }
+
+    @Test
     @DisplayName("Un registro sin asociados se borra")
     void borradoSimple() throws Exception {
         borrar("/estudiantes/4").andExpect(status().isNoContent());
