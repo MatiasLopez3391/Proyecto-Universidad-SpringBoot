@@ -13,7 +13,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 | Backend | Java 21 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 |
 | Base de datos | PostgreSQL 16 (Docker) · Flyway |
 | Build | Gradle 9.3 |
-| Frontend | React 18 · Vite · Axios |
+| Frontend | React 19 · Vite 8 · Axios |
 | Estilos | CSS Variables · Google Fonts (Cormorant Garamond + Jost) |
 | IDE | IntelliJ IDEA 2026.1.1 |
 
