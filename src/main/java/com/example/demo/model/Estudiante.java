@@ -33,13 +33,8 @@ public class Estudiante extends Base {
     @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String apellido;
 
-    /**
-     * Indica si el estudiante aspira a obtener un grado universitario.
-     * {@code 1} = sí aspira, {@code 0} = no aspira.
-     */
-    @Min(value = 0, message = "debe ser 0 (no) o 1 (sí)")
-    @Max(value = 1, message = "debe ser 0 (no) o 1 (sí)")
-    private int aspiranteAGrado;
+    /** Indica si el estudiante aspira a obtener un grado universitario. */
+    private boolean aspiranteAGrado;
 
     /** Universidad en la que está matriculado. */
     @ManyToOne(fetch = FetchType.LAZY)

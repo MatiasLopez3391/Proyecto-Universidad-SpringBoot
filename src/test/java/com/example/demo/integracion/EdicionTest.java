@@ -12,7 +12,7 @@ class EdicionTest extends PruebaDeIntegracion {
     @Test
     @DisplayName("Editar solo el nombre conserva las relaciones del estudiante")
     void editarConservaRelaciones() throws Exception {
-        editar("/estudiantes/1", "{\"nombre\":\"Matías\",\"apellido\":\"López\",\"aspiranteAGrado\":1}")
+        editar("/estudiantes/1", "{\"nombre\":\"Matías\",\"apellido\":\"López\",\"aspiranteAGrado\":true}")
                 .andExpect(status().isOk());
 
         var estudiante = leer("/estudiantes/1");
@@ -21,6 +21,21 @@ class EdicionTest extends PruebaDeIntegracion {
         assertThat(estudiante.at("/docente/id").asLong()).isEqualTo(1);
         assertThat(estudiante.at("/proyectoDeGrado/id").asLong()).isEqualTo(1);
         assertThat(estudiante.at("/ejecucion/id").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("La migración V4 convierte los atributos a booleanos y renombra el estado")
+    void atributosMigrados() throws Exception {
+        // Los datos de ejemplo tenían privada/publica como "Sí"/"No" y aspiranteAGrado como 0/1.
+        obtener("/universidades/1").andExpect(jsonPath("$.esPublica").value(true));
+        obtener("/universidades/3").andExpect(jsonPath("$.esPublica").value(false))
+                .andExpect(jsonPath("$.privada").doesNotExist());
+        obtener("/estudiantes/1").andExpect(jsonPath("$.aspiranteAGrado").value(true));
+        obtener("/estudiantes/4").andExpect(jsonPath("$.aspiranteAGrado").value(false));
+        obtener("/ejecuciones/1").andExpect(jsonPath("$.estado").value("EN_CURSO"));
+
+        editar("/universidades/3", "{\"esPublica\":true}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.esPublica").value(true));
     }
 
     @Test

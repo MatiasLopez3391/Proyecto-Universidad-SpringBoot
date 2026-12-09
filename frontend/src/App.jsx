@@ -18,8 +18,7 @@ const SECTIONS = [
         fields: [
           { name: 'cunaDelConocimiento', label: 'Cuna del Conocimiento' },
           { name: 'diferentesCarreras',  label: 'Carreras' },
-          { name: 'privada',             label: 'Privada' },
-          { name: 'publica',             label: 'Pública' },
+          { name: 'esPublica',           label: 'Pública', type: 'boolean' },
         ]
       },
       {
@@ -28,7 +27,7 @@ const SECTIONS = [
         fields: [
           { name: 'nombre',          label: 'Nombre' },
           { name: 'apellido',        label: 'Apellido' },
-          { name: 'aspiranteAGrado', label: 'Aspirante a Grado', type: 'number' },
+          { name: 'aspiranteAGrado', label: 'Aspirante a Grado', type: 'boolean' },
           { name: 'universidad', label: 'Universidad', relacion: universidadService },
           { name: 'docente', label: 'Docente', relacion: personalDocenteService },
           { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
@@ -65,7 +64,7 @@ const SECTIONS = [
         key: 'ejecucion', label: 'Ejecuciones', icon: '⚙️', service: ejecucionService,
         bg: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&q=80',
         fields: [
-          { name: 'proyectoDeGradoTerminado', label: 'Estado', opciones: [
+          { name: 'estado', label: 'Estado', opciones: [
             { valor: 'PENDIENTE',  texto: 'Pendiente' },
             { valor: 'EN_CURSO',   texto: 'En curso' },
             { valor: 'PAUSADO',    texto: 'Pausado' },
@@ -475,6 +474,8 @@ const CSS = `
   }
   select.form-input[multiple] { min-height: 110px; padding: 6px 8px; }
   .form-hint { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .form-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
+  .form-check input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
   .error-banner ul { margin: 6px 0 0; padding-left: 18px; }
   .form-input:focus {
     border-color: var(--accent);

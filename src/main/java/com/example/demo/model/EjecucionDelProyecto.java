@@ -37,7 +37,7 @@ public class EjecucionDelProyecto extends Base {
      */
     @NotNull(message = "es obligatorio")
     @Enumerated(EnumType.STRING)
-    private EstadoEjecucion proyectoDeGradoTerminado;
+    private EstadoEjecucion estado;
 
     /** Cantidad de recursos disponibles para la ejecución. */
     @Min(value = 0, message = "no pueden ser negativos")
