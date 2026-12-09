@@ -9,11 +9,13 @@ import com.example.demo.model.BloqueaEliminacion;
 import com.example.demo.model.Composicion;
 import com.example.demo.repository.BaseRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.FlushModeType;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.hibernate.Hibernate;
@@ -140,6 +142,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         entity.setId(null);
         validar(entity);
         resolverRelaciones(entity);
+        verificarUnoAUno(entity);
         return baseRepository.save(entity);
     }
 
@@ -165,6 +168,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         }
         validar(existing);
         resolverRelaciones(existing);
+        verificarUnoAUno(existing);
         return baseRepository.save(existing);
     }
 
@@ -217,6 +221,51 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             errores.merge(violacion.getPropertyPath().toString(), violacion.getMessage(), (a, b) -> a + "; " + b);
         }
         throw new ValidacionException(errores);
+    }
+
+    /**
+     * Verifica que cada relación uno a uno apunte a un registro libre.
+     *
+     * <p>En una relación uno a uno, por ejemplo proyecto → solución, cada
+     * solución puede pertenecer a un solo proyecto (la columna es
+     * {@code UNIQUE}). Si el registro elegido ya pertenece a otro, se
+     * responde con un error en ese campo en lugar del error de la base.</p>
+     *
+     * @param entidad registro a punto de guardarse, con sus relaciones resueltas
+     */
+    @SuppressWarnings("unchecked") // la clase de la entidad es E
+    private void verificarUnoAUno(E entidad) {
+        Map<String, String> errores = new TreeMap<>();
+        Class<?> claseEntidad = Hibernate.getClass(entidad);
+        String nombreEntidad = entityManager.getMetamodel().entity(claseEntidad).getName();
+        for (Class<?> clase = claseEntidad; clase != null; clase = clase.getSuperclass()) {
+            for (Field campo : clase.getDeclaredFields()) {
+                if (!campo.isAnnotationPresent(OneToOne.class) || !campo.getAnnotation(OneToOne.class).mappedBy().isEmpty()) {
+                    continue;
+                }
+                campo.setAccessible(true);
+                Object elegido = leer(campo, entidad);
+                if (elegido == null) {
+                    continue;
+                }
+                String consulta = "select e from " + nombreEntidad + " e where e." + campo.getName() + " = :elegido"
+                        + (entidad.getId() != null ? " and e.id <> :id" : "");
+                TypedQuery<E> query = entityManager.createQuery(consulta, (Class<E>) claseEntidad)
+                        .setParameter("elegido", elegido)
+                        // En una edición, no enviar a la base los cambios pendientes: provocarían
+                        // el mismo error de la restricción UNIQUE que se quiere evitar.
+                        .setFlushMode(FlushModeType.COMMIT)
+                        .setMaxResults(1);
+                if (entidad.getId() != null) {
+                    query.setParameter("id", entidad.getId());
+                }
+                query.getResultStream().findFirst().ifPresent(otro ->
+                        errores.put(campo.getName(), "ya pertenece a '" + otro.getEtiqueta() + "'"));
+            }
+        }
+        if (!errores.isEmpty()) {
+            throw new ValidacionException(errores);
+        }
     }
 
     /**

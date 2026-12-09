@@ -58,7 +58,7 @@ const SECTIONS = [
           { name: 'tiempoDeRealizacion',label: 'Tiempo (meses)', type: 'number' },
           { name: 'planDeProyecto',     label: 'Plan de Proyecto' },
           { name: 'viabilidad',         label: 'Viabilidad (1-10)', type: 'number' },
-          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService },
+          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService, unico: true },
         ]
       },
       {
@@ -73,7 +73,7 @@ const SECTIONS = [
             { valor: 'CANCELADO',  texto: 'Cancelado' },
           ] },
           { name: 'recursosDisponibles',      label: 'Recursos Disponibles', type: 'number' },
-          { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
+          { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService, unico: true },
           { name: 'docentes', label: 'Docentes', relacion: personalDocenteService, multiple: true },
         ]
       },
@@ -129,7 +129,7 @@ const SECTIONS = [
         fields: [
           { name: 'datosMayorFavorabilidad', label: 'Mayor Favorabilidad' },
           { name: 'datosMayorUrgencia',      label: 'Mayor Urgencia' },
-          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService },
+          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService, unico: true },
         ]
       },
       {
@@ -139,7 +139,7 @@ const SECTIONS = [
           { name: 'comentariosAbiertosEnLinea', label: 'Comentarios en Línea' },
           { name: 'formularioEnLinea',          label: 'Formulario en Línea' },
           { name: 'plataformaDeSoftware',       label: 'Plataforma de Software' },
-          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService },
+          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService, unico: true },
         ]
       },
       {
@@ -156,8 +156,8 @@ const SECTIONS = [
           { name: 'implementacionFinalizada',                   label: 'Implementación Finalizada' },
           { name: 'efectosPositivosYNegativos',                 label: 'Efectos (+/-)', type: 'number' },
           { name: 'medidasDeSatisfaccionDeDiferentesAspectos',  label: 'Satisfacción', type: 'number' },
-          { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService },
-          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService },
+          { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService, unico: true },
+          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService, unico: true },
         ]
       },
     ]
