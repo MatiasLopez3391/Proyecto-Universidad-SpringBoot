@@ -19,6 +19,7 @@ const SECTIONS = [
           { name: 'cunaDelConocimiento', label: 'Cuna del Conocimiento' },
           { name: 'diferentesCarreras',  label: 'Carreras' },
           { name: 'esPublica',           label: 'Pública', type: 'boolean' },
+          { name: 'regiones',            label: 'Regiones', relacion: regionService, multiple: true },
         ]
       },
       {
@@ -32,6 +33,7 @@ const SECTIONS = [
           { name: 'docente', label: 'Docente', relacion: personalDocenteService },
           { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
           { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService },
+          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService, multiple: true },
         ]
       },
       {
@@ -43,7 +45,8 @@ const SECTIONS = [
           { name: 'conocimiento', label: 'Conocimiento' },
           { name: 'experiencia',  label: 'Experiencia' },
           { name: 'trayectoria',  label: 'Trayectoria (años)', type: 'number' },
-          { name: 'universidad', label: 'Universidad', relacion: universidadService },
+          { name: 'universidades', label: 'Universidades', relacion: universidadService, multiple: true },
+          { name: 'recopilacion', label: 'Recopilación', relacion: recopilacionService },
         ]
       },
       {
@@ -97,6 +100,7 @@ const SECTIONS = [
         fields: [
           { name: 'definir', label: 'Definición del Problema' },
           { name: 'region', label: 'Región', relacion: regionService },
+          { name: 'interfaces', label: 'Interfaces de Ingreso', relacion: interfazService, multiple: true },
         ]
       },
       {
@@ -105,8 +109,7 @@ const SECTIONS = [
         fields: [
           { name: 'definir', label: 'Definición de la Necesidad' },
           { name: 'region', label: 'Región', relacion: regionService },
-          { name: 'problema', label: 'Problema', relacion: problemasService },
-          { name: 'recoleccion', label: 'Recolección', relacion: recoleccionService },
+          { name: 'interfaces', label: 'Interfaces de Ingreso', relacion: interfazService, multiple: true },
         ]
       },
     ]
@@ -120,6 +123,7 @@ const SECTIONS = [
         fields: [
           { name: 'datosDeLosAfectados',               label: 'Datos de Afectados' },
           { name: 'datosDeLosDirectamenteInteresados', label: 'Datos de Interesados' },
+          { name: 'universidad', label: 'Universidad', relacion: universidadService },
         ]
       },
       {
@@ -156,7 +160,6 @@ const SECTIONS = [
           { name: 'efectosPositivosYNegativos',                 label: 'Efectos (+/-)', type: 'number' },
           { name: 'medidasDeSatisfaccionDeDiferentesAspectos',  label: 'Satisfacción', type: 'number' },
           { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService, unico: true },
-          { name: 'soluciones', label: 'Soluciones', relacion: solucionesService, unico: true },
         ]
       },
     ]
