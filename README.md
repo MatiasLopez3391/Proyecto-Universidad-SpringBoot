@@ -158,10 +158,10 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 
 | Código | Cuándo |
 |---|---|
-| 400 | Datos inválidos: JSON mal formado, campo inexistente, relación con un id que no existe o un campo que no cumple las validaciones |
+| 400 | Datos inválidos: JSON mal formado, campo inexistente o de solo lectura, relación con un id que no existe o un campo que no cumple las validaciones |
 | 404 | El registro o la ruta no existen |
 | 405 | Método HTTP no permitido en esa ruta |
-| 409 | No se puede eliminar porque tiene registros asociados |
+| 409 | No se puede eliminar porque tiene registros asociados, o el estado de la ejecución no permite la acción |
 | 500 | Error inesperado (el detalle queda en el log del servidor) |
 
 ### Recursos disponibles
@@ -181,6 +181,18 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 | Recolección de Información | `/api/v1/recolecciones` |
 | Recopilación | `/api/v1/recopilaciones` |
 | Interfaz de Ingreso | `/api/v1/interfaces-ingreso` |
+
+### Estado de una ejecución
+
+Toda ejecución empieza **Pendiente**, y su estado solo cambia con estas acciones (`POST`, sin cuerpo). Cada una responde la ejecución actualizada, o 409 si el estado actual no la permite. El campo `accionesDisponibles` de cada ejecución indica cuáles se pueden aplicar.
+
+| Acción | Ruta | Cambio de estado |
+|---|---|---|
+| Comenzar | `/api/v1/ejecuciones/{id}/comenzar` | Pendiente → En curso |
+| Pausar | `/api/v1/ejecuciones/{id}/pausar` | En curso → Pausado |
+| Reanudar | `/api/v1/ejecuciones/{id}/reanudar` | Pausado → En curso |
+| Finalizar | `/api/v1/ejecuciones/{id}/finalizar` | En curso → Finalizado |
+| Cancelar | `/api/v1/ejecuciones/{id}/cancelar` | Pendiente, En curso o Pausado → Cancelado |
 
 ---
 

@@ -137,7 +137,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     }
 
     /** Busca un registro por id o lanza {@link RecursoNoEncontradoException} (404). */
-    private E buscar(ID id) {
+    protected E buscar(ID id) {
         return baseRepository.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe ningún registro con id " + id + "."));
     }
@@ -247,7 +247,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      * @param entidad registro que se va a devolver
      * @return el mismo registro
      */
-    private E cargarParaRespuesta(E entidad) {
+    protected E cargarParaRespuesta(E entidad) {
         entidad.getEtiqueta();
         for (Class<?> clase = Hibernate.getClass(entidad); clase != null; clase = clase.getSuperclass()) {
             for (Field campo : clase.getDeclaredFields()) {

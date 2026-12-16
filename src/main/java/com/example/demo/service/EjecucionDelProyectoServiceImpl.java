@@ -1,8 +1,10 @@
 package com.example.demo.service;
 
+import com.example.demo.model.AccionEjecucion;
 import com.example.demo.model.EjecucionDelProyecto;
 import com.example.demo.repository.EjecucionDelProyectoRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Implementación del servicio para la entidad {@link EjecucionDelProyecto}.
@@ -28,5 +30,20 @@ public class EjecucionDelProyectoServiceImpl extends BaseServiceImpl<EjecucionDe
      */
     public EjecucionDelProyectoServiceImpl(EjecucionDelProyectoRepository repository) {
         super(repository);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public EjecucionDelProyecto aplicar(Long id, AccionEjecucion accion) {
+        EjecucionDelProyecto ejecucion = buscar(id);
+        switch (accion) {
+            case COMENZAR -> ejecucion.comenzarDesarrolloDelProyecto();
+            case PAUSAR -> ejecucion.pausarDesarrolloDelProyecto();
+            case REANUDAR -> ejecucion.reanudarDesarrolloDelProyecto();
+            case FINALIZAR -> ejecucion.finalizarDesarrolloDelProyecto();
+            case CANCELAR -> ejecucion.cancelarDesarrolloDelProyecto();
+        }
+        // Al terminar la transacción, Hibernate guarda el estado nuevo.
+        return cargarParaRespuesta(ejecucion);
     }
 }

@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
+import com.example.demo.exception.TransicionDeEstadoException;
 import com.example.demo.exception.ValidacionException;
 import tools.jackson.core.JacksonException;
 import org.slf4j.Logger;
@@ -64,6 +65,11 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(EntidadEnUsoException.class)
     public ProblemDetail enUso(EntidadEnUsoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(TransicionDeEstadoException.class)
+    public ProblemDetail transicionInvalida(TransicionDeEstadoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
