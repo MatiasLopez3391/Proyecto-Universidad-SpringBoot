@@ -14,7 +14,8 @@ class EliminacionTest extends PruebaDeIntegracion {
         borrar("/universidades/1")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(
-                        "No se puede eliminar porque tiene registros asociados: 3 docentes y 5 estudiantes. "
+                        "No se puede eliminar porque tiene registros asociados: 3 docentes, 5 estudiantes "
+                                + "y 1 recolección de información. "
                                 + "Reasígnalos o elimínalos primero."));
 
         obtener("/universidades/1").andExpect(status().isOk());
@@ -74,6 +75,21 @@ class EliminacionTest extends PruebaDeIntegracion {
     @Test
     @DisplayName("Borrar una recopilación y una interfaz deja la recolección a la que pertenecen")
     void borrarPartesDeLaRecoleccion() throws Exception {
+        // En los datos de ejemplo, los docentes 1 y 2 participan en la recopilación 1,
+        // y la interfaz 1 registró el problema 1 y las necesidades 1 y 4.
+        borrar("/recopilaciones/1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 docentes")));
+        borrar("/interfaces-ingreso/1")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("1 problema y 2 necesidades")));
+
+        editar("/personal-docente/1", "{\"recopilacion\":null}").andExpect(status().isOk());
+        editar("/personal-docente/2", "{\"recopilacion\":null}").andExpect(status().isOk());
+        editar("/problemas/1", "{\"interfaces\":[]}").andExpect(status().isOk());
+        editar("/necesidades/1", "{\"interfaces\":[]}").andExpect(status().isOk());
+        editar("/necesidades/4", "{\"interfaces\":[]}").andExpect(status().isOk());
+
         borrar("/recopilaciones/1").andExpect(status().isNoContent());
         borrar("/interfaces-ingreso/1").andExpect(status().isNoContent());
 

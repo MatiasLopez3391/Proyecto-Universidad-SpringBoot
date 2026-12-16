@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
+import java.util.List;
+
 /**
  * Representa la Interfaz de Ingreso de Información utilizada
  * durante el proceso de recolección.
@@ -53,6 +55,18 @@ public class InterfazIngresoInformacion extends Base {
     @JoinColumn(name = "recoleccion_id")
     @JsonIgnore
     private RecoleccionDeInformacion recoleccion;
+
+    /** Problemas registrados por esta interfaz. */
+    @BloqueaEliminacion(singular = "problema", plural = "problemas")
+    @ManyToMany(mappedBy = "interfaces", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Problemas> problemas;
+
+    /** Necesidades registradas por esta interfaz. */
+    @BloqueaEliminacion(singular = "necesidad", plural = "necesidades")
+    @ManyToMany(mappedBy = "interfaces", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Necesidades> necesidades;
 
     @Override
     public String getEtiqueta() {

@@ -1,6 +1,5 @@
 package com.example.demo.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -37,11 +36,15 @@ public class Problemas extends Base {
     @JoinColumn(name = "region_id")
     private Region region;
 
-    /** Necesidades que surgen a partir de este problema. */
-    @BloqueaEliminacion(singular = "necesidad", plural = "necesidades")
-    @OneToMany(mappedBy = "problema", fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<Necesidades> necesidades;
+
+    /** Interfaces de ingreso por las que se registró el problema. */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "problema_interfaz",
+        joinColumns = @JoinColumn(name = "problema_id"),
+        inverseJoinColumns = @JoinColumn(name = "interfaz_id")
+    )
+    private List<InterfazIngresoInformacion> interfaces;
 
     @Override
     public String getEtiqueta() {

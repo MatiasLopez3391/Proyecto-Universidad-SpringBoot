@@ -37,12 +37,6 @@ public class RecoleccionDeInformacion extends Base {
     @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String datosDeLosDirectamenteInteresados;
 
-    /** Necesidades relevadas durante este proceso. */
-    @BloqueaEliminacion(singular = "necesidad", plural = "necesidades")
-    @OneToMany(mappedBy = "recoleccion", fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<Necesidades> necesidades;
-
     /** Resumen consolidado con los datos de mayor relevancia. */
     @BloqueaEliminacion(singular = "recopilación")
     @OneToOne(mappedBy = "recoleccion")
@@ -54,6 +48,11 @@ public class RecoleccionDeInformacion extends Base {
     @OneToOne(mappedBy = "recoleccion")
     @JsonIgnore
     private InterfazIngresoInformacion interfaz;
+
+    /** Universidad que hizo la recolección. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "universidad_id")
+    private Universidad universidad;
 
     @Override
     public String getEtiqueta() {
