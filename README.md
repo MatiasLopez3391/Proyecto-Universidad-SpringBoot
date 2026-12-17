@@ -226,15 +226,153 @@ Las 13 entidades concretas solo necesitan extender estas bases, sin reimplementa
 Cada relación se devuelve como `{"id": 1, "etiqueta": "UNCuyo"}` en lugar de la entidad completa. Así el frontend muestra con quién está relacionado cada registro y se evitan las respuestas infinitas entre entidades que se referencian entre sí. Al guardar, el frontend envía cada relación como `{"id": n}` y el servicio la busca en la base.
 
 ### Eliminación segura (@BloqueaEliminacion y @Composicion)
-No se puede eliminar un registro que tiene otros asociados (por ejemplo, una universidad con estudiantes): la API responde con un mensaje que indica cuántos hay, para reasignarlos o eliminarlos primero. Las composiciones del diagrama UML (proyecto → ejecución → resultados) sí se eliminan junto con su todo.
+No se puede eliminar un registro que tiene otros asociados (por ejemplo, una universidad con estudiantes): la API responde con un mensaje que indica cuántos hay, para reasignarlos o eliminarlos primero. Las composiciones del [diagrama de clases](#diagrama-de-clases) (proyecto → ejecución → resultados) sí se eliminan junto con su todo.
 
 ### Flyway en lugar de ddl-auto
 El esquema se define en scripts SQL versionados (`db/migration`) que Flyway aplica en orden. Hibernate solo valida (`ddl-auto=validate`) que las entidades coincidan con las tablas. Los datos de ejemplo están en una carpeta aparte (`db/datos-ejemplo`) para poder excluirlos. Se cargan con IDs fijos y después las secuencias se reinician en 10 para no chocar con los registros nuevos.
 
 ---
 
-## Diagrama UML
-<img width="1085" height="702" alt="universidad" src="https://github.com/user-attachments/assets/79c093df-da47-48f6-9b62-407431a1a292" />
+## Diagrama de clases
+
+Refleja el modelo tal como está en el código. Está escrito en [Mermaid](https://mermaid.js.org/): GitHub lo dibuja a partir del texto, así que se actualiza en el mismo commit que el código.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Universidad {
+        String cunaDelConocimiento
+        String diferentesCarreras
+        boolean esPublica
+    }
+    class Region {
+        String aspectosSocioCulturales
+        String nivelGrupal
+        String nivelPersonal
+        String parteEspecificaDelPais
+    }
+    class Problemas {
+        String definir
+    }
+    class Necesidades {
+        String definir
+    }
+    class RecoleccionDeInformacion {
+        String datosDeLosAfectados
+        String datosDeLosDirectamenteInteresados
+    }
+    class Recopilacion {
+        String datosMayorFavorabilidad
+        String datosMayorUrgencia
+    }
+    class InterfazIngresoInformacion {
+        String comentariosAbiertosEnLinea
+        String formularioEnLinea
+        String plataformaDeSoftware
+    }
+    class PersonalDocente {
+        String nombre
+        String apellido
+        String conocimiento
+        String experiencia
+        int trayectoria
+    }
+    class Estudiante {
+        String nombre
+        String apellido
+        boolean aspiranteAGrado
+    }
+    class ProyectoDeGrado {
+        String titulo
+        String alcance
+        String objetivo
+        int costo
+        String planDeProyecto
+        int tiempoDeRealizacion
+        int viabilidad
+    }
+    class Soluciones {
+        String alternativas
+    }
+    class EjecucionDelProyecto {
+        EstadoEjecucion estado
+        int recursosDisponibles
+        comenzarDesarrolloDelProyecto()
+        pausarDesarrolloDelProyecto()
+        reanudarDesarrolloDelProyecto()
+        finalizarDesarrolloDelProyecto()
+        cancelarDesarrolloDelProyecto()
+        getAccionesDisponibles() List~AccionEjecucion~
+    }
+    class Resultados {
+        String implementacionFinalizada
+        int efectosPositivosYNegativos
+        int medidasDeSatisfaccionDeDiferentesAspectos
+    }
+    class EstadoEjecucion {
+        <<enumeration>>
+        PENDIENTE
+        EN_CURSO
+        PAUSADO
+        FINALIZADO
+        CANCELADO
+    }
+
+    Universidad "*" -- "*" Region : interactúan
+    Universidad "*" -- "*" PersonalDocente : interactúan
+    Universidad "0..1" -- "*" Estudiante : interactúan
+    Universidad "0..1" --> "*" RecoleccionDeInformacion : hace
+
+    Region "0..1" --> "*" Problemas : discute
+    Region "0..1" --> "*" Necesidades : discute
+    Problemas "*" o-- "*" InterfazIngresoInformacion : ingresa
+    Necesidades "*" o-- "*" InterfazIngresoInformacion : ingresa
+
+    RecoleccionDeInformacion "0..1" o-- "0..1" Recopilacion
+    RecoleccionDeInformacion "0..1" o-- "0..1" InterfazIngresoInformacion
+
+    PersonalDocente "*" --> "0..1" Recopilacion : participa
+    PersonalDocente "0..1" -- "*" Estudiante
+    PersonalDocente "*" -- "*" EjecucionDelProyecto : está pendiente
+
+    Estudiante "*" --> "0..1" ProyectoDeGrado : hace
+    Estudiante "*" -- "0..1" EjecucionDelProyecto : hace
+    Estudiante "*" -- "*" Soluciones : piensa
+
+    ProyectoDeGrado "0..1" o-- "0..1" Soluciones : define una
+    ProyectoDeGrado "0..1" *-- "0..1" EjecucionDelProyecto : depende
+    EjecucionDelProyecto "0..1" *-- "0..1" Resultados : depende
+    EjecucionDelProyecto --> EstadoEjecucion
+```
+
+**Cómo leerlo**
+
+| Símbolo | Significado |
+|---|---|
+| `*--` (rombo lleno) | Composición: al eliminar el todo se eliminan sus partes (proyecto → ejecución → resultados) |
+| `o--` (rombo vacío) | Agregación: las partes existen por separado; el todo no se puede eliminar mientras tenga partes |
+| `-->` | Asociación que se recorre en un sentido |
+| `--` | Asociación |
+| `0..1` / `*` | Ninguno o uno / muchos |
+
+Todas las entidades heredan `id` de la clase `Base`.
+
+**Diferencias con el diagrama original de la materia**
+
+- *Recopilación* e *interfaz de ingreso* son partes de una *recolección* (agregación), no subclases: cada recolección puede tener las dos.
+- Un docente puede pertenecer a varias universidades, y una ejecución puede tener varios docentes y varios estudiantes.
+- Cada estudiante pertenece a una universidad, y cada problema o necesidad, a una región.
+- Se quitaron los métodos que no tienen comportamiento en una aplicación de carga de datos. Quedan las acciones de la ejecución, que cambian su estado: además de comenzar y finalizar, se agregaron pausar, reanudar y cancelar.
+- En *Resultados*, los efectos y las medidas de satisfacción son datos, no métodos.
+- *Universidad* tiene un solo booleano, `esPublica`, en lugar de `privada` y `pública`; `aspiranteAGrado` es booleano, y el estado de la ejecución es un enum.
+
+<details>
+<summary>Diagrama original</summary>
+
+<img width="1085" height="702" alt="Diagrama de clases original de la materia" src="https://github.com/user-attachments/assets/79c093df-da47-48f6-9b62-407431a1a292" />
+
+</details>
 
 
 ## Autor
