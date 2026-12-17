@@ -65,9 +65,17 @@ const SECTIONS = [
       },
       {
         key: 'ejecucion', label: 'Ejecuciones', icon: '⚙️', service: ejecucionService,
+        // El estado cambia solo con estas acciones; cada fila muestra las que su estado permite.
+        acciones: [
+          { clave: 'COMENZAR',  texto: 'Comenzar' },
+          { clave: 'PAUSAR',    texto: 'Pausar' },
+          { clave: 'REANUDAR',  texto: 'Reanudar' },
+          { clave: 'FINALIZAR', texto: 'Finalizar', confirmar: '¿Finalizar la ejecución? Después no se puede reanudar.' },
+          { clave: 'CANCELAR',  texto: 'Cancelar',  confirmar: '¿Cancelar la ejecución? No se puede deshacer.' },
+        ],
         bg: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&q=80',
         fields: [
-          { name: 'estado', label: 'Estado', opciones: [
+          { name: 'estado', label: 'Estado', soloLectura: true, opciones: [
             { valor: 'PENDIENTE',  texto: 'Pendiente' },
             { valor: 'EN_CURSO',   texto: 'En curso' },
             { valor: 'PAUSADO',    texto: 'Pausado' },
@@ -351,6 +359,13 @@ const CSS = `
     margin-right: 6px;
   }
   .btn-edit:hover { background: var(--sky3); border-color: var(--accent3); }
+  .btn-accion {
+    background: #fff;
+    color: var(--accent2);
+    border: 1px solid var(--accent3);
+    margin-right: 6px;
+  }
+  .btn-accion:hover { background: var(--sky2); }
   .btn-delete {
     background: rgba(74,144,217,0.08);
     color: #a04060;
@@ -555,6 +570,7 @@ export default function App() {
                       title={current.label}
                       service={current.service}
                       fields={current.fields}
+                      acciones={current.acciones}
                   />
                 </>
             )}

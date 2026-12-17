@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-export default function GenericCRUD({ title, service, fields }) {
+export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   const [items, setItems]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
@@ -12,10 +12,13 @@ export default function GenericCRUD({ title, service, fields }) {
 
   // Campos que apuntan a otra entidad (se eligen con un desplegable).
   const relaciones = fields.filter(f => f.relacion);
+  // Campos que se muestran en la tabla pero no se editan en el formulario (por ejemplo,
+  // el estado de una ejecución, que solo cambia con acciones).
+  const editables = fields.filter(f => !f.soloLectura);
 
   const initForm = () => {
     const init = {};
-    fields.forEach(f => init[f.name] = f.multiple ? [] : f.type === 'boolean' ? false : '');
+    editables.forEach(f => init[f.name] = f.multiple ? [] : f.type === 'boolean' ? false : '');
     return init;
   };
 
@@ -99,7 +102,7 @@ export default function GenericCRUD({ title, service, fields }) {
   const openEdit   = (item) => {
     setEditing(item);
     const data = {};
-    fields.forEach(f => {
+    editables.forEach(f => {
       const valor = item[f.name];
       if (f.multiple)      data[f.name] = (valor ?? []).map(v => String(v.id));
       else if (f.relacion) data[f.name] = valor ? String(valor.id) : '';
@@ -109,6 +112,14 @@ export default function GenericCRUD({ title, service, fields }) {
     setErrorForm(null);
     setShowForm(true);
   };
+  // Acciones de un registro (por ejemplo, comenzar o finalizar una ejecución). El backend
+  // informa en "accionesDisponibles" cuáles se pueden aplicar, y solo esas se muestran.
+  const handleAccion = async (item, accion) => {
+    if (accion.confirmar && !window.confirm(accion.confirmar)) return;
+    try { await service.accion(item.id, accion.clave.toLowerCase()); load(); }
+    catch (e) { setError(mensajeDeError(e, 'No se pudo aplicar la acción.')); }
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm('¿Confirmar eliminación de este registro?')) return;
     try { await service.remove(id); load(); }
@@ -162,6 +173,11 @@ export default function GenericCRUD({ title, service, fields }) {
                           <td key={f.name}>{mostrar(f, item[f.name])}</td>
                       ))}
                       <td>
+                        {acciones.filter(a => item.accionesDisponibles?.includes(a.clave)).map(a => (
+                            <button key={a.clave} className="btn btn-accion" onClick={() => handleAccion(item, a)}>
+                              {a.texto}
+                            </button>
+                        ))}
                         <button className="btn btn-edit" onClick={() => openEdit(item)}>Editar</button>
                         <button className="btn btn-delete" onClick={() => handleDelete(item.id)}>Eliminar</button>
                       </td>
@@ -178,7 +194,7 @@ export default function GenericCRUD({ title, service, fields }) {
                 <div className="modal-title">
                   {editing ? `Editar ${title}` : `Nuevo registro — ${title}`}
                 </div>
-                {fields.map(f => (
+                {editables.map(f => (
                     <div key={f.name} className="form-group">
                       <label className="form-label">{f.label}</label>
                       {f.multiple ? (

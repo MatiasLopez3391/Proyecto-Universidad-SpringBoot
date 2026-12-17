@@ -49,6 +49,11 @@ abstract class PruebaDeIntegracion {
         return mvc.perform(put(API + ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
     }
 
+    /** POST sin cuerpo, para acciones como {@code /ejecuciones/1/comenzar}. */
+    protected ResultActions accion(String ruta) throws Exception {
+        return mvc.perform(post(API + ruta));
+    }
+
     protected ResultActions borrar(String ruta) throws Exception {
         return mvc.perform(delete(API + ruta));
     }

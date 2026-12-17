@@ -1,5 +1,6 @@
 package com.example.demo.service;
 
+import com.example.demo.model.AccionEjecucion;
 import com.example.demo.model.EjecucionDelProyecto;
 
 /**
@@ -16,4 +17,15 @@ import com.example.demo.model.EjecucionDelProyecto;
  * @see EjecucionDelProyectoServiceImpl
  */
 public interface EjecucionDelProyectoService extends BaseService<EjecucionDelProyecto, Long> {
+
+    /**
+     * Aplica una acción a la ejecución: comenzar, pausar, reanudar, finalizar o cancelar.
+     *
+     * @param id     id de la ejecución
+     * @param accion acción a aplicar
+     * @return la ejecución con su estado nuevo
+     * @throws com.example.demo.exception.RecursoNoEncontradoException si no existe (404)
+     * @throws com.example.demo.exception.TransicionDeEstadoException si el estado actual no la permite (409)
+     */
+    EjecucionDelProyecto aplicar(Long id, AccionEjecucion accion);
 }

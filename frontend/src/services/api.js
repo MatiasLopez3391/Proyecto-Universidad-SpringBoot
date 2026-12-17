@@ -9,6 +9,8 @@ const createService = (endpoint) => ({
   create:    (data)     => axios.post(`${BASE_URL}/${endpoint}`, data),
   update:    (id, data) => axios.put(`${BASE_URL}/${endpoint}/${id}`, data),
   remove:    (id)       => axios.delete(`${BASE_URL}/${endpoint}/${id}`),
+  // Acción sobre un registro, por ejemplo POST /ejecuciones/1/comenzar.
+  accion:    (id, nombre) => axios.post(`${BASE_URL}/${endpoint}/${id}/${nombre}`),
 });
 
 export const universidadService        = createService('universidades');

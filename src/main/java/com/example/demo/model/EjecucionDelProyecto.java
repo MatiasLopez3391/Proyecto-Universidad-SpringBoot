@@ -1,10 +1,12 @@
 package com.example.demo.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.example.demo.exception.TransicionDeEstadoException;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -34,10 +36,16 @@ public class EjecucionDelProyecto extends Base {
     /**
      * Estado actual del proyecto. Se guarda y viaja en el JSON con el nombre
      * de la constante, por ejemplo {@code "EN_CURSO"}.
+     *
+     * <p>Toda ejecución empieza pendiente, y el estado solo cambia con las
+     * acciones ({@link #comenzarDesarrolloDelProyecto()}, etc.): en el JSON
+     * es de solo lectura.</p>
      */
     @NotNull(message = "es obligatorio")
     @Enumerated(EnumType.STRING)
-    private EstadoEjecucion estado;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Setter(AccessLevel.NONE)
+    private EstadoEjecucion estado = EstadoEjecucion.PENDIENTE;
 
     /** Cantidad de recursos disponibles para la ejecución. */
     @Min(value = 0, message = "no pueden ser negativos")
@@ -69,6 +77,52 @@ public class EjecucionDelProyecto extends Base {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @OneToOne(mappedBy = "ejecucion", cascade = CascadeType.REMOVE)
     private Resultados resultados;
+
+    /** Pasa de Pendiente a En curso. */
+    public void comenzarDesarrolloDelProyecto() {
+        aplicar(AccionEjecucion.COMENZAR);
+    }
+
+    /** Pasa de En curso a Pausado. */
+    public void pausarDesarrolloDelProyecto() {
+        aplicar(AccionEjecucion.PAUSAR);
+    }
+
+    /** Pasa de Pausado a En curso. */
+    public void reanudarDesarrolloDelProyecto() {
+        aplicar(AccionEjecucion.REANUDAR);
+    }
+
+    /** Pasa de En curso a Finalizado. */
+    public void finalizarDesarrolloDelProyecto() {
+        aplicar(AccionEjecucion.FINALIZAR);
+    }
+
+    /** Pasa de Pendiente, En curso o Pausado a Cancelado. */
+    public void cancelarDesarrolloDelProyecto() {
+        aplicar(AccionEjecucion.CANCELAR);
+    }
+
+    /**
+     * Acciones que se pueden aplicar en el estado actual. El frontend las usa
+     * para mostrar solo los botones válidos.
+     *
+     * @return por ejemplo {@code [PAUSAR, FINALIZAR, CANCELAR]} para una ejecución en curso
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public List<AccionEjecucion> getAccionesDisponibles() {
+        return Arrays.stream(AccionEjecucion.values())
+                .filter(accion -> accion.sePuedeAplicarDesde(estado))
+                .toList();
+    }
+
+    private void aplicar(AccionEjecucion accion) {
+        if (!accion.sePuedeAplicarDesde(estado)) {
+            throw new TransicionDeEstadoException("No se puede " + accion.getVerbo()
+                    + " la ejecución porque su estado es «" + estado.getDescripcion() + "».");
+        }
+        estado = accion.getDestino();
+    }
 
     @Override
     public String getEtiqueta() {
