@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ban, CircleCheck, Pause, Play } from 'lucide-react';
 import GenericCRUD from './components/GenericCRUD';
 import Landing from './components/Landing';
 import {
@@ -67,11 +68,13 @@ const SECTIONS = [
         key: 'ejecucion', label: 'Ejecuciones', icon: '⚙️', service: ejecucionService,
         // El estado cambia solo con estas acciones; cada fila muestra las que su estado permite.
         acciones: [
-          { clave: 'COMENZAR',  texto: 'Comenzar' },
-          { clave: 'PAUSAR',    texto: 'Pausar' },
-          { clave: 'REANUDAR',  texto: 'Reanudar' },
-          { clave: 'FINALIZAR', texto: 'Finalizar', confirmar: '¿Finalizar la ejecución? Después no se puede reanudar.' },
-          { clave: 'CANCELAR',  texto: 'Cancelar',  confirmar: '¿Cancelar la ejecución? No se puede deshacer.' },
+          { clave: 'COMENZAR',  texto: 'Comenzar',  icono: Play },
+          { clave: 'PAUSAR',    texto: 'Pausar',    icono: Pause },
+          { clave: 'REANUDAR',  texto: 'Reanudar',  icono: Play },
+          { clave: 'FINALIZAR', texto: 'Finalizar', icono: CircleCheck,
+            confirmar: '¿Finalizar la ejecución? Después no se puede reanudar.' },
+          { clave: 'CANCELAR',  texto: 'Cancelar',  icono: Ban, peligro: true,
+            confirmar: '¿Cancelar la ejecución? No se puede deshacer.' },
         ],
         bg: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200&q=80',
         fields: [
@@ -352,26 +355,40 @@ const CSS = `
     box-shadow: 0 2px 10px rgba(44,111,173,0.25);
   }
   .btn-primary:hover { background: #235d94; box-shadow: 0 4px 16px rgba(44,111,173,0.35); transform: translateY(-1px); }
-  .btn-edit {
+  /* Botones de las filas: solo un ícono, con un título flotante (data-tooltip). */
+  .acciones-fila { display: flex; gap: 6px; flex-wrap: nowrap; }
+  .btn-icono {
+    position: relative;
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    border: 1px solid var(--sky3);
     background: var(--sky2);
     color: var(--accent2);
-    border: 1px solid var(--sky3);
-    margin-right: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
   }
-  .btn-edit:hover { background: var(--sky3); border-color: var(--accent3); }
-  .btn-accion {
-    background: #fff;
-    color: var(--accent2);
-    border: 1px solid var(--accent3);
-    margin-right: 6px;
+  .btn-icono:hover { background: var(--sky3); border-color: var(--accent3); }
+  .btn-icono:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  .btn-icono-peligro { color: #a04060; background: rgba(160,64,96,0.06); border-color: rgba(160,64,96,0.18); }
+  .btn-icono-peligro:hover { background: rgba(160,64,96,0.12); border-color: rgba(160,64,96,0.35); }
+  .btn-icono::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 6px); left: 50%;
+    transform: translate(-50%, 3px);
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #1a3a5c;
+    color: #fff;
+    font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s, transform 0.12s;
+    z-index: 20;
   }
-  .btn-accion:hover { background: var(--sky2); }
-  .btn-delete {
-    background: rgba(74,144,217,0.08);
-    color: #a04060;
-    border: 1px solid rgba(160,64,96,0.18);
-  }
-  .btn-delete:hover { background: rgba(160,64,96,0.10); border-color: rgba(160,64,96,0.35); }
+  .btn-icono:hover::after, .btn-icono:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
   .btn-cancel {
     background: var(--sky);
     color: var(--text2);
