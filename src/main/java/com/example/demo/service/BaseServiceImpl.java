@@ -24,7 +24,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -112,7 +114,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Override
     @Transactional(readOnly = true)
     public List<E> findAll() {
-        List<E> registros = baseRepository.findAll();
+        List<E> registros = baseRepository.findAll(POR_ID);
         registros.forEach(this::cargarParaRespuesta);
         return registros;
     }
@@ -121,7 +123,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Override
     @Transactional(readOnly = true)
     public Page<E> findAll(Pageable pageable) {
-        Page<E> pagina = baseRepository.findAll(pageable);
+        Page<E> pagina = baseRepository.findAll(ordenadoPorIdSiNoTieneOrden(pageable));
         pagina.forEach(this::cargarParaRespuesta);
         return pagina;
     }
@@ -134,6 +136,22 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     @Transactional(readOnly = true)
     public E findById(ID id) {
         return cargarParaRespuesta(buscar(id));
+    }
+
+    /**
+     * Orden de los listados. Sin un orden explícito, PostgreSQL devuelve las filas
+     * en cualquier orden: por ejemplo, un registro editado pasa al final.
+     */
+    private static final Sort POR_ID = Sort.by("id");
+
+    /** Si el pedido no indica un orden ({@code ?sort=...}), ordena por id. */
+    private static Pageable ordenadoPorIdSiNoTieneOrden(Pageable pageable) {
+        if (pageable.getSort().isSorted()) {
+            return pageable;
+        }
+        return pageable.isPaged()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), POR_ID)
+                : Pageable.unpaged(POR_ID);
     }
 
     /** Busca un registro por id o lanza {@link RecursoNoEncontradoException} (404). */

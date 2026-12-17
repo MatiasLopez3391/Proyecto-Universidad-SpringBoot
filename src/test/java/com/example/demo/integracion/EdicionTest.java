@@ -24,6 +24,20 @@ class EdicionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    @DisplayName("Los listados siguen ordenados por id después de editar un registro")
+    void listadosOrdenadosPorId() throws Exception {
+        // Sin un orden explícito, PostgreSQL devolvía el registro editado al final.
+        editar("/universidades/1", "{\"cunaDelConocimiento\":\"ITU\"}").andExpect(status().isOk());
+
+        obtener("/universidades").andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.contains(1, 2, 3)));
+        obtener("/universidades/page?size=2")
+                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(1, 2)));
+        // Un orden pedido explícitamente se respeta.
+        obtener("/universidades/page?sort=id,desc")
+                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(3, 2, 1)));
+    }
+
+    @Test
     @DisplayName("La migración V4 convierte los atributos a booleanos y renombra el estado")
     void atributosMigrados() throws Exception {
         // Los datos de ejemplo tenían privada/publica como "Sí"/"No" y aspiranteAGrado como 0/1.
