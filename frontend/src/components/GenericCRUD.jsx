@@ -1,4 +1,21 @@
 import { useState, useEffect } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
+
+// Botón de una fila: un ícono con un título flotante que dice qué hace (data-tooltip, ver
+// .btn-icono en App.jsx). aria-label da el mismo texto a los lectores de pantalla.
+function BotonIcono({ titulo, icono: Icono, peligro = false, onClick }) {
+  return (
+      <button
+          type="button"
+          className={peligro ? 'btn-icono btn-icono-peligro' : 'btn-icono'}
+          aria-label={titulo}
+          data-tooltip={titulo}
+          onClick={onClick}
+      >
+        <Icono size={16} strokeWidth={2} aria-hidden="true" />
+      </button>
+  );
+}
 
 export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   const [items, setItems]     = useState([]);
@@ -173,13 +190,14 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
                           <td key={f.name}>{mostrar(f, item[f.name])}</td>
                       ))}
                       <td>
-                        {acciones.filter(a => item.accionesDisponibles?.includes(a.clave)).map(a => (
-                            <button key={a.clave} className="btn btn-accion" onClick={() => handleAccion(item, a)}>
-                              {a.texto}
-                            </button>
-                        ))}
-                        <button className="btn btn-edit" onClick={() => openEdit(item)}>Editar</button>
-                        <button className="btn btn-delete" onClick={() => handleDelete(item.id)}>Eliminar</button>
+                        <div className="acciones-fila">
+                          {acciones.filter(a => item.accionesDisponibles?.includes(a.clave)).map(a => (
+                              <BotonIcono key={a.clave} titulo={a.texto} icono={a.icono} peligro={a.peligro}
+                                          onClick={() => handleAccion(item, a)} />
+                          ))}
+                          <BotonIcono titulo="Editar" icono={Pencil} onClick={() => openEdit(item)} />
+                          <BotonIcono titulo="Eliminar" icono={Trash2} peligro onClick={() => handleDelete(item.id)} />
+                        </div>
                       </td>
                     </tr>
                 ))}
