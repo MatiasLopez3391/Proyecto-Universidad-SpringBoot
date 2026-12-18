@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 830" width="760" height="830" role="img" aria-label="Vista 1 · Trabajo académico: de la solución a los resultados">
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11.5px;fill:#1f1f1f}
+.t{font-size:15px;font-weight:600}.s{fill:#5f5e5a}
+.m{text-anchor:middle}.n{font-size:12.5px;font-weight:600;text-anchor:middle}.q{fill:#5f5e5a}
+.v{font-size:10.5px;font-weight:600;text-anchor:middle}.c{font-size:12px;font-weight:600}
+.l{fill:none;stroke:#9a978d;stroke-width:1.1}
+rect,polygon{fill:none;stroke:#9a978d;stroke-width:1.25}rect.g{fill:#ecebe8}
+ellipse{fill:none;stroke:#9a978d;stroke-width:1}.d{stroke-dasharray:4 3}
+line{stroke:#1f1f1f;stroke-width:1}
+</style>
+<rect x="0" y="0" width="100%" height="100%" style="fill:#fff;stroke:none"/>
+<text class="t" x="24" y="30">Vista 1 · Trabajo académico: de la solución a los resultados</text>
+<text class="s" x="24" y="50">En gris, entidades que se detallan en otra vista. Las líneas dobles marcan participación total.</text>
+<g class="l">
+<path d="M360 182L360 137"/><path d="M360 238L360 283"/><path d="M360 394L360 327"/><path d="M357.8 450L357.8 516M362.2 450L362.2 516"/>
+<path d="M360 600L360 564"/><path d="M357.8 656L357.8 693M362.2 656L362.2 693"/><path d="M598 115L424 115"/><path d="M650 143L650 283"/>
+<path d="M460 305L435 305"/><path d="M560 305L590 305"/><path d="M650 394L650 327"/><path d="M650 450L650 516"/><path d="M460 540L435 540"/><path d="M560 540L590 540"/>
+<path d="M226 98L296 99"/><path d="M226 132L296 131"/><path d="M226 168L285 289"/><path d="M226 202L285 293.6"/><path d="M226 236L285 298.1"/>
+<path d="M226 270L285 302.7"/><path d="M226 304L285 307.3"/><path d="M226 347L285 311.9"/><path d="M226 390L285 316.4"/><path d="M226 433L285 321"/>
+<path d="M226 471L285 522"/><path d="M226 505L285 534"/><path d="M226 548L285 546"/><path d="M226 600L285 558"/>
+<path d="M226 637L296 699"/><path d="M226 680L296 709.7"/><path d="M226 732L296 720.3"/><path d="M226 784L296 731"/>
+</g>
+<rect x="296" y="93" width="128" height="44"/><text class="n" x="360" y="119.5">Soluciones</text>
+<rect x="285" y="283" width="150" height="44"/><text class="n" x="360" y="309.5">Proyecto de grado</text>
+<rect x="285" y="516" width="150" height="48"/><text class="n"><tspan x="360" y="537">Ejecución del</tspan><tspan x="360" y="552">proyecto</tspan></text>
+<rect x="296" y="693" width="128" height="44"/><text class="n" x="360" y="719.5">Resultados</text>
+<rect class="g" x="590" y="283" width="120" height="44"/><text class="n q" x="650" y="309.5">Estudiante</text>
+<rect class="g" x="590" y="516" width="120" height="48"/><text class="n q"><tspan x="650" y="537">Personal</tspan><tspan x="650" y="552">docente</tspan></text>
+<polygon points="304,210 360,182 416,210 360,238"/><text class="v" x="360" y="214">IMPLEMENTA</text>
+<polygon points="304,422 360,394 416,422 360,450"/><text class="v" x="360" y="426">EJECUTA</text>
+<polygon points="304,628 360,600 416,628 360,656"/><text class="v" x="360" y="632">PRODUCE</text>
+<polygon points="598,115 650,87 702,115 650,143"/><text class="v" x="650" y="119">PROPONE</text>
+<polygon points="460,305 510,277 560,305 510,333"/><text class="v" x="510" y="309">REALIZA</text>
+<polygon points="598,422 650,394 702,422 650,450"/><text class="v" x="650" y="426">TUTORA</text>
+<polygon points="460,540 510,512 560,540 510,568"/><text class="v" x="510" y="544">PARTICIPA</text>
+<ellipse cx="206.7" cy="98" rx="19.3" ry="14"/><line x1="200.4" y1="105" x2="213" y2="105"/><text class="m" x="206.7" y="102">Id</text>
+<ellipse cx="175.2" cy="132" rx="50.8" ry="14"/><text class="m" x="175.2" y="136">Alternativas</text>
+<ellipse cx="206.7" cy="168" rx="19.3" ry="14"/><line x1="200.4" y1="175" x2="213" y2="175"/><text class="m" x="206.7" y="172">Id</text>
+<ellipse cx="194.1" cy="202" rx="31.9" ry="14"/><text class="m" x="194.1" y="206">Título</text>
+<ellipse cx="187.8" cy="236" rx="38.2" ry="14"/><text class="m" x="187.8" y="240">Objetivo</text>
+<ellipse cx="190.9" cy="270" rx="35" ry="14"/><text class="m" x="190.9" y="274">Alcance</text>
+<ellipse cx="197.2" cy="304" rx="28.8" ry="14"/><text class="m" x="197.2" y="308">Costo</text>
+<ellipse cx="178.3" cy="347" rx="47.6" ry="23"/><text class="m"><tspan x="178.3" y="344">Tiempo de</tspan><tspan x="178.3" y="358">realización</tspan></text>
+<ellipse cx="181.5" cy="390" rx="44.5" ry="14"/><text class="m" x="181.5" y="394">Viabilidad</text>
+<ellipse cx="187.8" cy="433" rx="38.2" ry="23"/><text class="m"><tspan x="187.8" y="430">Plan de</tspan><tspan x="187.8" y="444">proyecto</tspan></text>
+<ellipse cx="206.7" cy="471" rx="19.3" ry="14"/><line x1="200.4" y1="478" x2="213" y2="478"/><text class="m" x="206.7" y="475">Id</text>
+<ellipse cx="194.1" cy="505" rx="31.9" ry="14"/><text class="m" x="194.1" y="509">Estado</text>
+<ellipse cx="178.3" cy="548" rx="47.6" ry="23"/><text class="m"><tspan x="178.3" y="545">Recursos</tspan><tspan x="178.3" y="559">disponibles</tspan></text>
+<ellipse class="d" cx="178.3" cy="600" rx="47.6" ry="23"/><text class="m"><tspan x="178.3" y="597">Acciones</tspan><tspan x="178.3" y="611">disponibles</tspan></text>
+<ellipse cx="206.7" cy="637" rx="19.3" ry="14"/><line x1="200.4" y1="644" x2="213" y2="644"/><text class="m" x="206.7" y="641">Id</text>
+<ellipse cx="168.9" cy="680" rx="57.1" ry="23"/><text class="m"><tspan x="168.9" y="677">Implementación</tspan><tspan x="168.9" y="691">finalizada</tspan></text>
+<ellipse cx="159.4" cy="732" rx="66.5" ry="23"/><text class="m"><tspan x="159.4" y="729">Efectos positivos</tspan><tspan x="159.4" y="743">y negativos</tspan></text>
+<ellipse cx="175.2" cy="784" rx="50.8" ry="23"/><text class="m"><tspan x="175.2" y="781">Medidas de</tspan><tspan x="175.2" y="795">satisfacción</tspan></text>
+<g>
+<text class="c" x="368" y="155">1</text><text class="c" x="368" y="273">1</text><text class="c" x="368" y="345">1</text><text class="c" x="368" y="506">1</text>
+<text class="c" x="368" y="580.6">1</text><text class="c" x="368" y="684">1</text><text class="c m" x="438" y="108">N</text><text class="c" x="658" y="273">M</text>
+<text class="c m" x="443.8" y="298">1</text><text class="c m" x="579.5" y="298">N</text><text class="c" x="658" y="345">N</text><text class="c" x="658" y="506">1</text>
+<text class="c m" x="443.8" y="533">N</text><text class="c m" x="579.5" y="533">M</text>
+</g>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" width="760" height="560" role="img" aria-label="Vista 4 · Recolección de información: de la universidad a la interfaz de ingreso">
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11.5px;fill:#1f1f1f}
+.t{font-size:15px;font-weight:600}.s{fill:#5f5e5a}
+.m{text-anchor:middle}.n{font-size:12.5px;font-weight:600;text-anchor:middle}.q{fill:#5f5e5a}
+.v{font-size:10.5px;font-weight:600;text-anchor:middle}.c{font-size:12px;font-weight:600}
+.l{fill:none;stroke:#9a978d;stroke-width:1.1}
+rect,polygon{fill:none;stroke:#9a978d;stroke-width:1.25}rect.g{fill:#ecebe8}
+ellipse{fill:none;stroke:#9a978d;stroke-width:1}.d{stroke-dasharray:4 3}
+line{stroke:#1f1f1f;stroke-width:1}
+</style>
+<rect x="0" y="0" width="100%" height="100%" style="fill:#fff;stroke:none"/>
+<text class="t" x="24" y="30">Vista 4 · Recolección de información: de la universidad a la interfaz de ingreso</text>
+<g class="l">
+<path d="M195 200L174 200"/><path d="M295 200L305 200"/><path d="M465 200L455 200"/><path d="M565 200L586 200"/><path d="M380 282L380 224"/>
+<path d="M380 338L380 396"/><path d="M295 420L316 420"/><path d="M195 420L174 420"/><path d="M465 420L444 420"/><path d="M565 420L586 420"/>
+<path d="M296 129.3L317 176"/><path d="M373.3 130L380 176"/><path d="M463.1 129L443 176"/><path d="M525.9 272.3L598 222"/><path d="M616.2 270.2L650 222"/>
+<path d="M694.8 268.2L702 222"/><path d="M237.2 495.4L328 444"/><path d="M332.5 490.6L362.7 444"/><path d="M425.7 491L397.3 444"/><path d="M512.1 494.7L432 444"/>
+</g>
+<rect class="g" x="46" y="178" width="128" height="44"/><text class="n q" x="110" y="204.5">Universidad</text>
+<rect x="305" y="176" width="150" height="48"/><text class="n"><tspan x="380" y="197">Recolección de</tspan><tspan x="380" y="212">información</tspan></text>
+<rect x="586" y="178" width="128" height="44"/><text class="n" x="650" y="204.5">Recopilación</text>
+<rect class="g" x="46" y="398" width="128" height="44"/><text class="n q" x="110" y="424.5">Problemas</text>
+<rect x="316" y="396" width="128" height="48"/><text class="n"><tspan x="380" y="417">Interfaz de</tspan><tspan x="380" y="432">ingreso</tspan></text>
+<rect class="g" x="586" y="398" width="128" height="44"/><text class="n q" x="650" y="424.5">Necesidades</text>
+<polygon points="195,200 245,172 295,200 245,228"/><text class="v" x="245" y="204">RECOLECTA</text>
+<polygon points="465,200 515,172 565,200 515,228"/><text class="v" x="515" y="204">RESUME</text>
+<polygon points="328,310 380,282 432,310 380,338"/><text class="v" x="380" y="314">SE_INGRESA</text>
+<polygon points="195,420 245,392 295,420 245,448"/><text class="v" x="245" y="424">RELEVA</text>
+<polygon points="465,420 515,392 565,420 515,448"/><text class="v" x="515" y="424">REGISTRA</text>
+<ellipse cx="290" cy="116" rx="19.3" ry="14"/><line x1="283.7" y1="123" x2="296.3" y2="123"/><text class="m" x="290" y="120">Id</text>
+<ellipse cx="370" cy="107" rx="50.8" ry="23"/><text class="m"><tspan x="370" y="104">Datos de los</tspan><tspan x="370" y="118">afectados</tspan></text>
+<ellipse cx="476" cy="99" rx="50.8" ry="31"/><text class="m"><tspan x="476" y="89">Datos de los</tspan><tspan x="476" y="103">directamente</tspan><tspan x="476" y="117">interesados</tspan></text>
+<ellipse cx="512" cy="282" rx="19.3" ry="14"/><line x1="505.7" y1="289" x2="518.3" y2="289"/><text class="m" x="512" y="286">Id</text>
+<ellipse cx="596" cy="299" rx="53.9" ry="31"/><text class="m"><tspan x="596" y="289">Datos de</tspan><tspan x="596" y="303">mayor</tspan><tspan x="596" y="317">favorabilidad</tspan></text>
+<ellipse cx="690" cy="299" rx="38.2" ry="31"/><text class="m"><tspan x="690" y="289">Datos de</tspan><tspan x="690" y="303">mayor</tspan><tspan x="690" y="317">urgencia</tspan></text>
+<ellipse cx="222" cy="504" rx="19.3" ry="14"/><line x1="215.7" y1="511" x2="228.3" y2="511"/><text class="m" x="222" y="508">Id</text>
+<ellipse cx="318" cy="513" rx="66.5" ry="23"/><text class="m"><tspan x="318" y="510">Comentarios</tspan><tspan x="318" y="524">abiertos en línea</tspan></text>
+<ellipse cx="439" cy="513" rx="44.5" ry="23"/><text class="m"><tspan x="439" y="510">Formulario</tspan><tspan x="439" y="524">en línea</tspan></text>
+<ellipse cx="541" cy="513" rx="47.6" ry="23"/><text class="m"><tspan x="541" y="510">Plataforma</tspan><tspan x="541" y="524">de software</tspan></text>
+<g>
+<text class="c m" x="181.3" y="193">1</text><text class="c m" x="301.5" y="193">N</text><text class="c m" x="458.5" y="193">1</text><text class="c m" x="578.6" y="193">1</text>
+<text class="c" x="388" y="242">1</text><text class="c" x="388" y="386">1</text><text class="c m" x="308.6" y="413">M</text><text class="c m" x="181.3" y="413">N</text>
+<text class="c m" x="451.4" y="413">M</text><text class="c m" x="578.6" y="413">N</text>
+</g>
+</svg>
