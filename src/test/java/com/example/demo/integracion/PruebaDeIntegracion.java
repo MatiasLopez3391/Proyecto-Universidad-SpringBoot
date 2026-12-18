@@ -31,6 +31,8 @@ abstract class PruebaDeIntegracion {
 
     protected static final String API = "/api/v1";
 
+    protected static final MediaType MERGE_PATCH = MediaType.parseMediaType("application/merge-patch+json");
+
     @Autowired
     protected MockMvc mvc;
 
@@ -45,8 +47,9 @@ abstract class PruebaDeIntegracion {
         return mvc.perform(post(API + ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
     }
 
+    /** PATCH con JSON Merge Patch (RFC 7396), como lo envía el frontend. */
     protected ResultActions editar(String ruta, String cuerpo) throws Exception {
-        return mvc.perform(put(API + ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+        return mvc.perform(patch(API + ruta).contentType(MERGE_PATCH).content(cuerpo));
     }
 
     /** POST sin cuerpo, para acciones como {@code /ejecuciones/1/comenzar}. */

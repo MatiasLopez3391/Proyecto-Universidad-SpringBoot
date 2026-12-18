@@ -130,8 +130,25 @@ Todos los recursos siguen el mismo patrón bajo `/api/v1/`:
 | GET | `/api/v1/{recurso}/page?page=0&size=10` | Listar paginado: `{content, page}`, ordenado por `id` salvo que se indique `sort` |
 | GET | `/api/v1/{recurso}/{id}` | Obtener por ID |
 | POST | `/api/v1/{recurso}` | Crear nuevo: responde 201 con la URL del registro en `Location` (el `id` del cuerpo se ignora) |
-| PUT | `/api/v1/{recurso}/{id}` | Modificar los campos enviados. Los campos calculados que devuelve la API (`etiqueta`, `accionesDisponibles`) se ignoran, así que un registro se puede reenviar tal como llegó |
+| PATCH | `/api/v1/{recurso}/{id}` | Modificar solo los campos enviados (ver abajo) |
 | DELETE | `/api/v1/{recurso}/{id}` | Eliminar |
+
+### Editar un registro: `PATCH`
+
+Las ediciones usan `PATCH` con la semántica de [JSON Merge Patch (RFC 7396)](https://www.rfc-editor.org/rfc/rfc7396): el cuerpo es el mismo JSON del recurso, pero solo con los campos que cambian.
+
+- Un campo que no viene en el cuerpo **no cambia**.
+- Un campo en `null` **se borra**: si es obligatorio, responde 400; si es una relación, se desvincula.
+- Una lista (por ejemplo, `docentes`) **se reemplaza completa**.
+- Los campos calculados que devuelve la API (`etiqueta`, `accionesDisponibles`) se ignoran, así que un registro se puede reenviar tal como llegó.
+
+```bash
+curl -X PATCH http://localhost:8080/api/v1/proyectos-de-grado/1 \
+  -H 'Content-Type: application/merge-patch+json' \
+  -d '{"viabilidad": 8, "soluciones": null}'
+```
+
+Se acepta `application/merge-patch+json` (el tipo del estándar, el que usa el frontend) y `application/json`. `PUT` ya no existe y responde 405.
 
 ### Errores
 
@@ -159,7 +176,8 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 |---|---|
 | 400 | Datos inválidos: JSON mal formado, campo inexistente, relación con un id que no existe o un campo que no cumple las validaciones |
 | 404 | El registro o la ruta no existen |
-| 405 | Método HTTP no permitido en esa ruta |
+| 405 | Método HTTP no permitido en esa ruta (por ejemplo, `PUT`); la cabecera `Allow` indica los permitidos |
+| 415 | Tipo de contenido no soportado (por ejemplo, `text/plain` en un `POST` o un `PATCH`) |
 | 409 | No se puede eliminar porque tiene registros asociados, o el estado de la ejecución no permite la acción |
 | 500 | Error inesperado (el detalle queda en el log del servidor) |
 

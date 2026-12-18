@@ -4,6 +4,7 @@ import com.example.demo.model.Base;
 import com.example.demo.service.BaseService;
 import tools.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -37,6 +38,9 @@ import java.net.URI;
  */
 public abstract class BaseControllerImpl<E extends Base, ID extends Serializable,
         S extends BaseService<E, ID>> implements BaseController<E, ID> {
+
+    /** Tipo de contenido de JSON Merge Patch (RFC 7396). */
+    public static final String MERGE_PATCH_JSON = "application/merge-patch+json";
 
     /**
      * Servicio de negocio inyectado por el constructor de cada subclase.
@@ -82,8 +86,14 @@ public abstract class BaseControllerImpl<E extends Base, ID extends Serializable
         return ResponseEntity.created(ubicacion).body(creado);
     }
 
-    /** Modifica los campos recibidos. Responde 200, 400 si los datos no son válidos o 404 si no existe. */
-    @PutMapping("/{id}")
+    /**
+     * Modifica solo los campos recibidos, con la semántica de JSON Merge Patch
+     * (RFC 7396): un campo ausente no cambia y uno en {@code null} se borra.
+     * Acepta {@code application/merge-patch+json} y {@code application/json}.
+     * Responde 200, 400 si los datos no son válidos, 404 si no existe o 415 con
+     * otro tipo de contenido.
+     */
+    @PatchMapping(value = "/{id}", consumes = {MERGE_PATCH_JSON, MediaType.APPLICATION_JSON_VALUE})
     public ResponseEntity<?> update(@PathVariable ID id, @RequestBody JsonNode cambios) {
         return ResponseEntity.ok(servicio.update(id, cambios));
     }

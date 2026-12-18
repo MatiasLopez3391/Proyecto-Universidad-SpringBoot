@@ -61,11 +61,11 @@ public interface BaseController<E extends Base, ID extends Serializable> {
     ResponseEntity<?> save(@RequestBody E entity);
 
     /**
-     * Actualiza una entidad existente.
-     * Mapeado a {@code PUT /api/v1/{recurso}/{id}}.
+     * Modifica los campos enviados de una entidad existente (JSON Merge Patch, RFC 7396).
+     * Mapeado a {@code PATCH /api/v1/{recurso}/{id}}.
      *
-     * @param id     identificador del registro a actualizar
-     * @param cambios JSON con los campos a modificar
+     * @param id      identificador del registro a modificar
+     * @param cambios JSON con los campos a modificar; un campo en {@code null} se borra
      * @return 200 OK con la entidad actualizada, 400 si los datos no son válidos o 404 si no existe
      */
     ResponseEntity<?> update(@PathVariable ID id, @RequestBody JsonNode cambios);

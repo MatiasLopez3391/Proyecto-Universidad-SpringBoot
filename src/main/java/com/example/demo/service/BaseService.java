@@ -60,9 +60,11 @@ public interface BaseService<E extends Base, ID extends Serializable> {
     /**
      * Actualiza un registro existente con los nuevos datos provistos.
      *
-     * <p>Solo se modifican los campos presentes en {@code cambios}.
-     * Los que no vienen en el JSON, incluidas las relaciones, conservan
-     * su valor actual. El {@code id} nunca se modifica.</p>
+     * <p>Sigue la semántica de JSON Merge Patch (RFC 7396): solo se modifican
+     * los campos presentes en {@code cambios}; los que no vienen en el JSON,
+     * incluidas las relaciones, conservan su valor actual, y un campo en
+     * {@code null} se borra (si es obligatorio, la validación lo rechaza).
+     * Las listas se reemplazan completas. El {@code id} nunca se modifica.</p>
      *
      * @param id      identificador del registro a actualizar
      * @param cambios JSON con los campos a modificar

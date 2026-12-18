@@ -2,8 +2,12 @@ package com.example.demo.integracion;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import tools.jackson.databind.node.ObjectNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Crear y editar registros, con sus relaciones. */
@@ -116,6 +120,68 @@ class EdicionTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.id").value(10));
 
         assertThat(leer("/universidades/1").get("cunaDelConocimiento").asString()).isEqualTo("ITU Mendoza");
+    }
+
+    @Test
+    @DisplayName("PATCH con un solo campo deja los demás como estaban")
+    void patchDeUnCampo() throws Exception {
+        var antes = leer("/proyectos-de-grado/1");
+        editar("/proyectos-de-grado/1", "{\"viabilidad\":3}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viabilidad").value(3));
+
+        var despues = (ObjectNode) leer("/proyectos-de-grado/1");
+        despues.put("viabilidad", antes.get("viabilidad").asInt());
+        assertThat(despues).isEqualTo(antes);
+    }
+
+    @Test
+    @DisplayName("PATCH con null en un campo obligatorio responde 400 y nombra el campo")
+    void patchNullEnObligatorio() throws Exception {
+        editar("/estudiantes/1", "{\"nombre\":null}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.nombre").value("es obligatorio"));
+    }
+
+    @Test
+    @DisplayName("PATCH con null en una relación opcional la desvincula")
+    void patchNullDesvincula() throws Exception {
+        editar("/estudiantes/1", "{\"docente\":null}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.docente").value(org.hamcrest.Matchers.nullValue()));
+        assertThat(leer("/estudiantes/1").at("/universidad/id").asLong())
+                .as("las demás relaciones no cambian").isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("PATCH también acepta application/json")
+    void patchConApplicationJson() throws Exception {
+        mvc.perform(patch(API + "/regiones/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nivelGrupal\":\"Alto\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nivelGrupal").value("Alto"));
+    }
+
+    @Test
+    @DisplayName("PUT ya no existe: responde 405 e indica los métodos permitidos")
+    void putNoPermitido() throws Exception {
+        mvc.perform(put(API + "/regiones/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nivelGrupal\":\"Alto\"}"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("PATCH")))
+                .andExpect(content().contentType("application/problem+json"));
+        assertThat(leer("/regiones/1").get("nivelGrupal").asString()).isNotEqualTo("Alto");
+    }
+
+    @Test
+    @DisplayName("PATCH con otro tipo de contenido responde 415")
+    void patchTextoPlano() throws Exception {
+        mvc.perform(patch(API + "/regiones/1")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("nivelGrupal=Alto"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
