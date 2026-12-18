@@ -82,7 +82,7 @@ universidad-springboot/
 ### Requisitos previos
 
 - JDK 21
-- Node.js 22 (o 20.19+)
+- Node.js 24.12 o más (24 o 26 LTS): Firebase 13 no admite versiones anteriores
 - Docker (con Docker Compose)
 - IntelliJ IDEA (recomendado)
 
