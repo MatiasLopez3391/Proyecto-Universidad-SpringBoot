@@ -27,7 +27,7 @@ universidad-springboot/
 │   ├── UniversidadApplication.java     # Punto de entrada Spring Boot
 │   ├── config/                         # Configuración de Jackson: relaciones en JSON como {id, etiqueta}
 │   ├── exception/                      # Excepciones propias (EntidadEnUsoException)
-│   ├── model/                          # 13 entidades JPA
+│   ├── model/                          # 15 entidades JPA
 │   │   ├── Base.java                   # Clase base con @Id autogenerado
 │   │   ├── Universidad.java
 │   │   ├── Estudiante.java
@@ -41,8 +41,11 @@ universidad-springboot/
 │   │   ├── Necesidades.java
 │   │   ├── RecoleccionDeInformacion.java
 │   │   ├── Recopilacion.java
-│   │   └── InterfazIngresoInformacion.java
-│   ├── repository/                     # 13 interfaces JPA (CRUD automático)
+│   │   ├── InterfazIngresoInformacion.java
+│   │   ├── Catalogo.java               # Base de los catálogos: un nombre único
+│   │   ├── Carrera.java
+│   │   └── Conocimiento.java
+│   ├── repository/                     # 15 interfaces JPA (CRUD automático)
 │   ├── service/                        # Interfaces + implementaciones de servicio
 │   └── controller/                     # Controladores REST
 ├── src/main/resources/
@@ -198,6 +201,12 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 | Recolección de Información | `/api/v1/recolecciones` |
 | Recopilación | `/api/v1/recopilaciones` |
 | Interfaz de Ingreso | `/api/v1/interfaces-ingreso` |
+| Carreras (catálogo) | `/api/v1/carreras` |
+| Conocimientos (catálogo) | `/api/v1/conocimientos` |
+
+Las carreras de una universidad y los conocimientos de un docente se eligen de su catálogo, como cualquier relación de muchos a muchos: `"carreras": [{"id": 1}, {"id": 4}]`. En un catálogo el nombre no se repite, sin distinguir mayúsculas: cargar "medicina" cuando ya existe "Medicina" responde 400 con `"errores": {"nombre": "ya existe"}`.
+
+La `ejecucion` de un estudiante es la de su proyecto: la API la devuelve, pero no se edita (si llega en un pedido, se ignora).
 
 ### Estado de una ejecución
 
@@ -248,6 +257,9 @@ No se puede eliminar un registro que tiene otros asociados (por ejemplo, una uni
 ### Flyway en lugar de ddl-auto
 El esquema se define en scripts SQL versionados (`db/migration`) que Flyway aplica en orden. Hibernate solo valida (`ddl-auto=validate`) que las entidades coincidan con las tablas. Los datos de ejemplo están en una carpeta aparte (`db/datos-ejemplo`) para poder excluirlos. Se cargan con IDs fijos y después las secuencias se reinician en 10 para no chocar con los registros nuevos.
 
+### Modelo normalizado y reglas en la base
+El modelo está en cuarta forma normal (migración V6): ninguna columna guarda listas (las carreras y los conocimientos son catálogos), ningún dato se repite (la ejecución de un estudiante se obtiene de su proyecto) y cada relación de muchos a muchos tiene su propia tabla. Las reglas que la aplicación valida (campos obligatorios, rangos, nombres únicos) también están en la base como `NOT NULL`, `CHECK` e índices únicos, así que un `INSERT` directo tampoco puede saltearlas. Si la migración encuentra datos que no puede convertir sin perder información, se detiene y explica qué corregir.
+
 ---
 
 ## Diagrama de clases
@@ -260,8 +272,13 @@ classDiagram
 
     class Universidad {
         String cunaDelConocimiento
-        String diferentesCarreras
         boolean esPublica
+    }
+    class Carrera {
+        String nombre
+    }
+    class Conocimiento {
+        String nombre
     }
     class Region {
         String aspectosSocioCulturales
@@ -291,7 +308,6 @@ classDiagram
     class PersonalDocente {
         String nombre
         String apellido
-        String conocimiento
         String experiencia
         int trayectoria
     }
@@ -299,6 +315,7 @@ classDiagram
         String nombre
         String apellido
         boolean aspiranteAGrado
+        getEjecucion() EjecucionDelProyecto
     }
     class ProyectoDeGrado {
         String titulo
@@ -337,6 +354,7 @@ classDiagram
     }
 
     Universidad "*" -- "*" Region : interactúan
+    Universidad "*" --> "*" Carrera : ofrece
     Universidad "*" -- "*" PersonalDocente : interactúan
     Universidad "0..1" -- "*" Estudiante : interactúan
     Universidad "0..1" --> "*" RecoleccionDeInformacion : hace
@@ -350,16 +368,16 @@ classDiagram
     RecoleccionDeInformacion "0..1" o-- "0..1" InterfazIngresoInformacion
 
     PersonalDocente "*" --> "0..1" Recopilacion : participa
+    PersonalDocente "*" --> "*" Conocimiento : domina
     PersonalDocente "0..1" -- "*" Estudiante
     PersonalDocente "*" -- "*" EjecucionDelProyecto : está pendiente
 
     Estudiante "*" --> "0..1" ProyectoDeGrado : hace
-    Estudiante "*" -- "0..1" EjecucionDelProyecto : hace
     Estudiante "*" -- "*" Soluciones : piensa
 
     ProyectoDeGrado "0..1" o-- "0..1" Soluciones : define una
-    ProyectoDeGrado "0..1" *-- "0..1" EjecucionDelProyecto : depende
-    EjecucionDelProyecto "0..1" *-- "0..1" Resultados : depende
+    ProyectoDeGrado "1" *-- "0..1" EjecucionDelProyecto : depende
+    EjecucionDelProyecto "1" *-- "0..1" Resultados : depende
     EjecucionDelProyecto --> EstadoEjecucion
 ```
 
@@ -378,7 +396,9 @@ Todas las entidades heredan `id` de la clase `Base`.
 **Diferencias con el diagrama original de la materia**
 
 - *Recopilación* e *interfaz de ingreso* son partes de una *recolección* (agregación), no subclases: cada recolección puede tener las dos.
-- Un docente puede pertenecer a varias universidades, y una ejecución puede tener varios docentes y varios estudiantes.
+- Un docente puede pertenecer a varias universidades, y una ejecución puede tener varios docentes. Los estudiantes de una ejecución son los de su proyecto.
+- Las carreras y los conocimientos son catálogos (clases propias) en lugar de textos con listas, para cumplir la primera forma normal.
+- Una ejecución siempre pertenece a un proyecto, y un resultado, a una ejecución (multiplicidad `1` del lado del todo).
 - Cada estudiante pertenece a una universidad, y cada problema o necesidad, a una región.
 - Se quitaron los métodos que no tienen comportamiento en una aplicación de carga de datos. Quedan las acciones de la ejecución, que cambian su estado: además de comenzar y finalizar, se agregaron pausar, reanudar y cancelar.
 - En *Resultados*, los efectos y las medidas de satisfacción son datos, no métodos.
