@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.carrera.CarreraEntrada;
+import com.example.demo.dto.carrera.CarreraRespuesta;
 import com.example.demo.model.Carrera;
 import com.example.demo.service.CarreraService;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +28,8 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping(path = "api/v1/carreras")
-public class CarreraController extends BaseControllerImpl<Carrera, Long, CarreraService> {
+public class CarreraController
+        extends BaseControllerImpl<CarreraEntrada, CarreraRespuesta, Long, CarreraService> {
 
     /**
      * Constructor que inyecta el servicio de {@link Carrera}.

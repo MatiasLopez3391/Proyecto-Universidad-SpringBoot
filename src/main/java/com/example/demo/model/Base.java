@@ -1,6 +1,5 @@
 package com.example.demo.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -37,13 +36,12 @@ public abstract class Base implements Serializable {
      * Texto corto que identifica al registro ante el usuario, por ejemplo
      * el nombre de una universidad o de un estudiante.
      *
-     * <p>La API lo incluye en cada registro y en las relaciones, que se
-     * devuelven como {@code {"id": 1, "etiqueta": "UNCuyo"}}. Es de solo
-     * lectura: si llega en un pedido, se ignora.</p>
+     * <p>La API lo incluye en cada respuesta y en las relaciones, que se
+     * devuelven como {@code {"id": 1, "etiqueta": "UNCuyo"}} (ver los DTOs
+     * del paquete {@code dto}).</p>
      *
      * @return la etiqueta del registro
      */
-    @JsonProperty(value = "etiqueta", access = JsonProperty.Access.READ_ONLY)
     public abstract String getEtiqueta();
 
     /**

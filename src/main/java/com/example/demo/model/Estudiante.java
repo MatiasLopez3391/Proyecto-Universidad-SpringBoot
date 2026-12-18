@@ -1,8 +1,6 @@
 package com.example.demo.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
 import lombok.*;
 
 import java.util.List;
@@ -32,13 +30,9 @@ import java.util.List;
 public class Estudiante extends Base {
 
     /** Nombre de pila del estudiante. */
-    @NotBlank(message = "es obligatorio")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String nombre;
 
     /** Apellido del estudiante. */
-    @NotBlank(message = "es obligatorio")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String apellido;
 
     /** Indica si el estudiante aspira a obtener un grado universitario. */
@@ -78,7 +72,6 @@ public class Estudiante extends Base {
      * @return la ejecución del proyecto, o {@code null} si el estudiante no
      *         tiene proyecto o el proyecto todavía no se ejecuta
      */
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public EjecucionDelProyecto getEjecucion() {
         return proyectoDeGrado != null ? proyectoDeGrado.getEjecucion() : null;
     }

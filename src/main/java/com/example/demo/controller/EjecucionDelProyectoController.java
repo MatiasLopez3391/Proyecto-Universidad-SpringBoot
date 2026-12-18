@@ -1,6 +1,8 @@
 package com.example.demo.controller;
 
 import com.example.demo.model.AccionEjecucion;
+import com.example.demo.dto.ejecucion.EjecucionDelProyectoEntrada;
+import com.example.demo.dto.ejecucion.EjecucionDelProyectoRespuesta;
 import com.example.demo.model.EjecucionDelProyecto;
 import com.example.demo.service.EjecucionDelProyectoService;
 import org.springframework.http.ResponseEntity;
@@ -40,7 +42,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(path = "api/v1/ejecuciones")
 public class EjecucionDelProyectoController
-        extends BaseControllerImpl<EjecucionDelProyecto, Long, EjecucionDelProyectoService> {
+        extends BaseControllerImpl<EjecucionDelProyectoEntrada, EjecucionDelProyectoRespuesta,
+                Long, EjecucionDelProyectoService> {
 
     /**
      * Constructor que inyecta el servicio de {@link EjecucionDelProyecto}.
@@ -52,27 +55,27 @@ public class EjecucionDelProyectoController
     }
 
     @PostMapping("/{id}/comenzar")
-    public ResponseEntity<EjecucionDelProyecto> comenzar(@PathVariable Long id) {
+    public ResponseEntity<EjecucionDelProyectoRespuesta> comenzar(@PathVariable Long id) {
         return ResponseEntity.ok(servicio.aplicar(id, AccionEjecucion.COMENZAR));
     }
 
     @PostMapping("/{id}/pausar")
-    public ResponseEntity<EjecucionDelProyecto> pausar(@PathVariable Long id) {
+    public ResponseEntity<EjecucionDelProyectoRespuesta> pausar(@PathVariable Long id) {
         return ResponseEntity.ok(servicio.aplicar(id, AccionEjecucion.PAUSAR));
     }
 
     @PostMapping("/{id}/reanudar")
-    public ResponseEntity<EjecucionDelProyecto> reanudar(@PathVariable Long id) {
+    public ResponseEntity<EjecucionDelProyectoRespuesta> reanudar(@PathVariable Long id) {
         return ResponseEntity.ok(servicio.aplicar(id, AccionEjecucion.REANUDAR));
     }
 
     @PostMapping("/{id}/finalizar")
-    public ResponseEntity<EjecucionDelProyecto> finalizar(@PathVariable Long id) {
+    public ResponseEntity<EjecucionDelProyectoRespuesta> finalizar(@PathVariable Long id) {
         return ResponseEntity.ok(servicio.aplicar(id, AccionEjecucion.FINALIZAR));
     }
 
     @PostMapping("/{id}/cancelar")
-    public ResponseEntity<EjecucionDelProyecto> cancelar(@PathVariable Long id) {
+    public ResponseEntity<EjecucionDelProyectoRespuesta> cancelar(@PathVariable Long id) {
         return ResponseEntity.ok(servicio.aplicar(id, AccionEjecucion.CANCELAR));
     }
 }

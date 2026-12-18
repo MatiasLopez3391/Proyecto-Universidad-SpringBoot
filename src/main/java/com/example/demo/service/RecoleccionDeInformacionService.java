@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.recoleccion.RecoleccionDeInformacionEntrada;
+import com.example.demo.dto.recoleccion.RecoleccionDeInformacionRespuesta;
 import com.example.demo.model.RecoleccionDeInformacion;
 
 /**
@@ -15,5 +17,6 @@ import com.example.demo.model.RecoleccionDeInformacion;
  * @see BaseService
  * @see RecoleccionDeInformacionServiceImpl
  */
-public interface RecoleccionDeInformacionService extends BaseService<RecoleccionDeInformacion, Long> {
+public interface RecoleccionDeInformacionService
+        extends BaseService<RecoleccionDeInformacionEntrada, RecoleccionDeInformacionRespuesta, Long> {
 }

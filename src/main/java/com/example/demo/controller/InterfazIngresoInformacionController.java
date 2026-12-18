@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.interfaz.InterfazIngresoInformacionEntrada;
+import com.example.demo.dto.interfaz.InterfazIngresoInformacionRespuesta;
 import com.example.demo.model.InterfazIngresoInformacion;
 import com.example.demo.service.InterfazIngresoInformacionService;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +29,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(path = "api/v1/interfaces-ingreso")
 public class InterfazIngresoInformacionController
-        extends BaseControllerImpl<InterfazIngresoInformacion, Long, InterfazIngresoInformacionService> {
+        extends BaseControllerImpl<InterfazIngresoInformacionEntrada, InterfazIngresoInformacionRespuesta,
+                Long, InterfazIngresoInformacionService> {
 
     /**
      * Constructor que inyecta el servicio de {@link InterfazIngresoInformacion}.

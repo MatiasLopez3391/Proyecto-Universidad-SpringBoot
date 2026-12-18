@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.region.RegionEntrada;
+import com.example.demo.dto.region.RegionRespuesta;
 import com.example.demo.model.Region;
 
 /**
@@ -15,5 +17,6 @@ import com.example.demo.model.Region;
  * @see BaseService
  * @see RegionServiceImpl
  */
-public interface RegionService extends BaseService<Region, Long> {
+public interface RegionService
+        extends BaseService<RegionEntrada, RegionRespuesta, Long> {
 }

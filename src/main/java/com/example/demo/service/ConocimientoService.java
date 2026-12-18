@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.conocimiento.ConocimientoEntrada;
+import com.example.demo.dto.conocimiento.ConocimientoRespuesta;
 import com.example.demo.model.Conocimiento;
 
 /**
@@ -10,5 +12,6 @@ import com.example.demo.model.Conocimiento;
  * @since 2026
  * @see ConocimientoServiceImpl
  */
-public interface ConocimientoService extends BaseService<Conocimiento, Long> {
+public interface ConocimientoService
+        extends BaseService<ConocimientoEntrada, ConocimientoRespuesta, Long> {
 }

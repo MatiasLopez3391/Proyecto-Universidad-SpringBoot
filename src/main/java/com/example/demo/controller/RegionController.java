@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.region.RegionEntrada;
+import com.example.demo.dto.region.RegionRespuesta;
 import com.example.demo.model.Region;
 import com.example.demo.service.RegionService;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(path = "api/v1/regiones")
 public class RegionController
-        extends BaseControllerImpl<Region, Long, RegionService> {
+        extends BaseControllerImpl<RegionEntrada, RegionRespuesta, Long, RegionService> {
 
     /**
      * Constructor que inyecta el servicio de {@link Region}.

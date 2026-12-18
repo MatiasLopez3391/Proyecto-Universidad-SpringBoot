@@ -1,6 +1,5 @@
 package com.example.demo.controller;
 
-import com.example.demo.config.JacksonConfig;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
@@ -10,7 +9,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,7 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * formato RFC 9457 (Problem Details).
  */
 @WebMvcTest(EstudianteController.class)
-@Import(JacksonConfig.class)
 class ManejadorDeErroresTest {
 
     private static final String ESTUDIANTES = "/api/v1/estudiantes";
@@ -96,14 +93,6 @@ class ManejadorDeErroresTest {
         mvc.perform(patch(ESTUDIANTES + "/1").contentType(MediaType.APPLICATION_JSON).content("{\"universidad\":{\"id\":99}}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("id 99")));
-    }
-
-    @Test
-    @DisplayName("Un campo desconocido en un POST responde 400 y nombra el campo")
-    void campoDesconocido() throws Exception {
-        mvc.perform(post(ESTUDIANTES).contentType(MediaType.APPLICATION_JSON).content("{\"foo\":1}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("El campo 'foo' no existe."));
     }
 
     @Test

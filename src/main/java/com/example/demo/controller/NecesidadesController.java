@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.necesidad.NecesidadesEntrada;
+import com.example.demo.dto.necesidad.NecesidadesRespuesta;
 import com.example.demo.model.Necesidades;
 import com.example.demo.service.NecesidadesService;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +29,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(path = "api/v1/necesidades")
 public class NecesidadesController
-        extends BaseControllerImpl<Necesidades, Long, NecesidadesService> {
+        extends BaseControllerImpl<NecesidadesEntrada, NecesidadesRespuesta,
+                Long, NecesidadesService> {
 
     /**
      * Constructor que inyecta el servicio de {@link Necesidades}.
