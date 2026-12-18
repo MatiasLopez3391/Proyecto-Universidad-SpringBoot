@@ -10,9 +10,9 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Java 21 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 |
+| Backend | Java 21 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 · MapStruct 1.6 |
 | Base de datos | PostgreSQL 16 (Docker) · Flyway |
-| Build | Gradle 9.3 |
+| Build | Gradle 9.9 |
 | Frontend | React 19 · Vite 8 · Axios |
 | Estilos | CSS Variables · Google Fonts (Cormorant Garamond + Jost) |
 | IDE | IntelliJ IDEA 2026.1.1 |
@@ -25,7 +25,8 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 universidad-springboot/
 ├── src/main/java/com/example/demo/
 │   ├── UniversidadApplication.java     # Punto de entrada Spring Boot
-│   ├── config/                         # Configuración de Jackson: relaciones en JSON como {id, etiqueta}
+│   ├── dto/                            # Formato de la API: un record de entrada y uno de respuesta por recurso
+│   ├── mapper/                         # Conversiones entidad ↔ DTO (MapStruct, generadas al compilar)
 │   ├── exception/                      # Excepciones propias (EntidadEnUsoException)
 │   ├── model/                          # 15 entidades JPA
 │   │   ├── Base.java                   # Clase base con @Id autogenerado
@@ -125,7 +126,8 @@ No hace falta Docker ni tener la base levantada: las pruebas de integración usa
 | Tipo | Clases | Qué verifica |
 |---|---|---|
 | Capa web | `ManejadorDeErroresTest` | Códigos HTTP y formato RFC 9457 de cada error, con el servicio simulado |
-| Integración | `EdicionTest`, `EliminacionTest`, `ValidacionTest`, `SerializacionTest`, `EjecucionEstadoTest`, `RelacionesTest`, `NormalizacionTest` | La aplicación completa contra PostgreSQL: relaciones, borrado seguro, composiciones, validaciones, estados, modelo normalizado y formato de las respuestas |
+| Unitarias | `MergePatchTest`, `DatosInvalidosExceptionTest` | Los ejemplos del RFC 7396 y la traducción de los errores de lectura del JSON |
+| Integración | `EdicionTest`, `EliminacionTest`, `ValidacionTest`, `SerializacionTest`, `EjecucionEstadoTest`, `RelacionesTest`, `NormalizacionTest`, `ModeloTest` | La aplicación completa contra PostgreSQL: relaciones, borrado seguro, composiciones, validaciones, estados, modelo normalizado y formato de las respuestas |
 | Rendimiento | `ConsultasTest` | Que ningún listado haga más consultas al crecer las filas (problema N+1) y que todas las claves foráneas tengan índice |
 
 GitHub Actions ejecuta los tests y compila el frontend en cada `push` (ver `.github/workflows/ci.yml`).
@@ -236,11 +238,11 @@ Toda ejecución empieza **Pendiente**, y su estado solo cambia con estas accione
 El proyecto sigue una arquitectura en capas con clases base genéricas que eliminan la repetición de código:
 
 ```
-Controller (REST)
+Controller (REST)            recibe JSON, devuelve DTOs de respuesta
      ↓
-Service (lógica de negocio)
+Service (lógica de negocio)  valida DTOs de entrada; convierte con el mapper dentro de la transacción
      ↓
-Repository (acceso a datos — Spring Data JPA)
+Repository (Spring Data JPA) trabaja con entidades
      ↓
 Base de datos PostgreSQL
 ```
@@ -249,16 +251,22 @@ Cada capa tiene una clase/interfaz base genérica:
 
 - **`BaseController`** / **`BaseControllerImpl`** — define y provee los 6 endpoints REST
 - **`BaseService`** / **`BaseServiceImpl`** — define y provee las 6 operaciones CRUD con `@Transactional`
+- **`MapeadorDeRecurso`** — las conversiones entidad ↔ DTO; MapStruct genera cada mapper al compilar
 - **`BaseRepository`** — extiende `JpaRepository` con soporte de paginación
 
-Las 13 entidades concretas solo necesitan extender estas bases, sin reimplementar lógica repetida.
+Los 15 recursos solo necesitan extender estas bases, sin reimplementar lógica repetida.
 
 ---
 
 ## Decisiones técnicas importantes
 
-### Relaciones en JSON como referencias (ReferenciasModule)
-Cada relación se devuelve como `{"id": 1, "etiqueta": "UNCuyo"}` en lugar de la entidad completa. Así el frontend muestra con quién está relacionado cada registro y se evitan las respuestas infinitas entre entidades que se referencian entre sí. Al guardar, el frontend envía cada relación como `{"id": n}` y el servicio la busca en la base.
+### DTOs: la API no expone las entidades
+Cada recurso tiene dos records en `dto/`: uno de **entrada** (lo que acepta un `POST` o un `PATCH`, con sus reglas de validación) y uno de **respuesta** (lo que devuelve la API). Las entidades solo describen cómo se guardan los datos; `ModeloTest` verifica que no tengan anotaciones de Jackson ni de validación. Así:
+- Solo se puede editar lo que está en el record de entrada: un campo nuevo de una entidad no queda editable ni visible por accidente.
+- La base puede cambiar sin cambiar el JSON, y al revés.
+- La respuesta se arma dentro de la transacción, con las consultas que necesita y sin cargar datos con la sesión cerrada.
+
+Las relaciones salen como `{"id": 1, "etiqueta": "UNCuyo"}` (`Ref`) y entran como `{"id": n}` (`IdRef`). Los mappers los genera MapStruct al compilar: si un campo de un DTO queda sin completar, el build falla. Un alta y una edición siguen el mismo camino: el JSON recibido se combina con el estado del registro (vacío en un alta) con `MergePatch` (RFC 7396), se lee como record de entrada, se valida y se copia a la entidad.
 
 ### Eliminación segura (@BloqueaEliminacion y @Composicion)
 No se puede eliminar un registro que tiene otros asociados (por ejemplo, una universidad con estudiantes): la API responde con un mensaje que indica cuántos hay, para reasignarlos o eliminarlos primero. Las composiciones del [diagrama de clases](#diagrama-de-clases) (proyecto → ejecución → resultados) sí se eliminan junto con su todo.
