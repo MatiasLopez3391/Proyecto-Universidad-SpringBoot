@@ -19,10 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Cantidad de consultas SQL por listado: no debe crecer con la cantidad de filas
  * (problema N+1). Cuenta las sentencias que Hibernate prepara durante cada pedido.
  */
-@TestPropertySource(properties = {
-        "spring.jpa.properties.hibernate.generate_statistics=true",
-        "logging.level.org.hibernate.engine.internal.StatisticalLoggingSessionEventListener=WARN"
-})
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class ConsultasTest extends PruebaDeIntegracion {
 
     private static final int FILAS_EXTRA = 30;
