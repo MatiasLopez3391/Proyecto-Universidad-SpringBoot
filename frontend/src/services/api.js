@@ -5,6 +5,8 @@ const BASE_URL = '/api/v1';
 // Función genérica para crear un servicio CRUD para cada entidad
 const createService = (endpoint) => ({
   getAll:    ()         => axios.get(`${BASE_URL}/${endpoint}`),
+  // Una página de la lista, ordenada por id: {content, page: {number, size, totalElements, totalPages}}.
+  getPage:   (page, size) => axios.get(`${BASE_URL}/${endpoint}/page`, { params: { page, size, sort: 'id' } }),
   getById:   (id)       => axios.get(`${BASE_URL}/${endpoint}/${id}`),
   create:    (data)     => axios.post(`${BASE_URL}/${endpoint}`, data),
   // Edición parcial (RFC 7396): solo los campos enviados cambian; null borra el valor.

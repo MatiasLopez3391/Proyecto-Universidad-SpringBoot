@@ -453,6 +453,15 @@ const CSS = `
     letter-spacing: 0.5px;
   }
 
+  /* === PAGINACIÓN === */
+  .paginacion {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    margin-top: 16px; font-size: 13px; color: var(--text3);
+  }
+  .btn-pagina { background: var(--white); color: var(--accent2); border: 1px solid var(--border); }
+  .btn-pagina:hover:not(:disabled) { background: var(--sky3); }
+  .btn-pagina:disabled { opacity: 0.45; cursor: default; }
+
   /* === EMPTY STATE === */
   .empty-state {
     text-align: center;

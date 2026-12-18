@@ -96,6 +96,14 @@ Al arrancar, Flyway crea las tablas y carga los datos de ejemplo. El servidor qu
 
 Para usar otra base de datos, definir las variables `DB_URL`, `DB_USUARIO` y `DB_CLAVE`. Para no cargar los datos de ejemplo: `FLYWAY_LOCATIONS=classpath:db/migration`.
 
+Para ver cada consulta SQL que ejecuta Hibernate, y cuántas hace cada operación, usar el perfil `dev`:
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=dev'
+```
+
+PostgreSQL registra toda consulta que tarde más de 200 ms: `docker compose logs postgres | grep duration`.
+
 ### Frontend
 
 ```bash
@@ -117,7 +125,8 @@ No hace falta Docker ni tener la base levantada: las pruebas de integración usa
 | Tipo | Clases | Qué verifica |
 |---|---|---|
 | Capa web | `ManejadorDeErroresTest` | Códigos HTTP y formato RFC 9457 de cada error, con el servicio simulado |
-| Integración | `EdicionTest`, `EliminacionTest`, `ValidacionTest`, `SerializacionTest` | La aplicación completa contra PostgreSQL: relaciones, borrado seguro, composiciones, validaciones y formato de las respuestas |
+| Integración | `EdicionTest`, `EliminacionTest`, `ValidacionTest`, `SerializacionTest`, `EjecucionEstadoTest`, `RelacionesTest`, `NormalizacionTest` | La aplicación completa contra PostgreSQL: relaciones, borrado seguro, composiciones, validaciones, estados, modelo normalizado y formato de las respuestas |
+| Rendimiento | `ConsultasTest` | Que ningún listado haga más consultas al crecer las filas (problema N+1) y que todas las claves foráneas tengan índice |
 
 GitHub Actions ejecuta los tests y compila el frontend en cada `push` (ver `.github/workflows/ci.yml`).
 
@@ -256,6 +265,14 @@ No se puede eliminar un registro que tiene otros asociados (por ejemplo, una uni
 
 ### Flyway en lugar de ddl-auto
 El esquema se define en scripts SQL versionados (`db/migration`) que Flyway aplica en orden. Hibernate solo valida (`ddl-auto=validate`) que las entidades coincidan con las tablas. Los datos de ejemplo están en una carpeta aparte (`db/datos-ejemplo`) para poder excluirlos. Se cargan con IDs fijos y después las secuencias se reinician en 10 para no chocar con los registros nuevos.
+
+### Consultas: sin N+1 e índices en las claves foráneas
+Un listado no hace más consultas porque tenga más filas:
+- **Carga por lotes** (`hibernate.default_batch_fetch_size=50`): las relaciones de todas las filas se piden juntas, con `WHERE id IN (...)`, en lugar de una consulta por fila.
+- **`@EntityGraph`** en los repositorios con relaciones uno a uno inversas (proyecto → ejecución, recolección → recopilación e interfaz, solución → proyecto): Hibernate no puede cargarlas de forma diferida, así que se traen en la misma consulta del listado.
+- **Índices** en todas las claves foráneas (migración V7). PostgreSQL no los crea solo; sin ellos, buscar los hijos de un registro o borrarlo recorre la tabla hija entera.
+
+Medido con los datos de ejemplo, cargar las 15 pantallas pasó de 91 consultas a 34. `ConsultasTest` lo verifica en cada build. La tabla del frontend pide los registros de a 20 (`/page`).
 
 ### Modelo normalizado y reglas en la base
 El modelo está en cuarta forma normal (migración V6): ninguna columna guarda listas (las carreras y los conocimientos son catálogos), ningún dato se repite (la ejecución de un estudiante se obtiene de su proyecto) y cada relación de muchos a muchos tiene su propia tabla. Las reglas que la aplicación valida (campos obligatorios, rangos, nombres únicos) también están en la base como `NOT NULL`, `CHECK` e índices únicos, así que un `INSERT` directo tampoco puede saltearlas. Si la migración encuentra datos que no puede convertir sin perder información, se detiene y explica qué corregir.

@@ -6,6 +6,9 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: universidad-postgres
+    # Registra en los logs del contenedor toda consulta que tarde más de 200 ms:
+    #   docker compose logs postgres | grep duration
+    command: ["postgres", "-c", "log_min_duration_statement=200"]
     environment:
       POSTGRES_DB: universidad
       POSTGRES_USER: universidad
