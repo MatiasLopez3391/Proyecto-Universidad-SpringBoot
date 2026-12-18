@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Ban, CircleCheck, Pause, Play } from 'lucide-react';
+import { Ban, CircleCheck, LogOut, Pause, Play } from 'lucide-react';
 import GenericCRUD from './components/GenericCRUD';
 import Landing from './components/Landing';
+import Login from './components/Login';
+import { useSesion } from './auth/SesionContext';
 import {
   universidadService, estudianteService, personalDocenteService,
   proyectoDeGradoService, ejecucionService, regionService,
@@ -300,8 +302,38 @@ const CSS = `
     font-weight: 500;
   }
   .sidebar-item-icon { font-size: 15px; width: 20px; text-align: center; }
-  .sidebar-footer {
+  /* Pie de la barra lateral: siempre visible, aunque la lista de secciones no entre. */
+  .sidebar-pie {
     margin-top: auto;
+    position: sticky; bottom: 0;
+    background: #24619b;
+    box-shadow: 0 -6px 16px rgba(26,58,92,0.25);
+  }
+  /* Usuario con sesión. */
+  .sidebar-usuario {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px 14px 22px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-usuario-foto {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.15); color: #e8f4fd; font-weight: 600; text-transform: uppercase;
+  }
+  .sidebar-usuario-datos { min-width: 0; flex: 1; }
+  .sidebar-usuario-nombre {
+    font-size: 13px; color: #e8f4fd;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sidebar-usuario-rol { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: rgba(232,244,253,0.45); }
+  .sidebar-salir {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: 1px solid rgba(255,255,255,0.15); color: rgba(232,244,253,0.75); cursor: pointer;
+  }
+  .sidebar-salir:hover { background: rgba(255,255,255,0.10); color: #e8f4fd; }
+  .sidebar-salir:focus-visible { outline: 2px solid #6baed6; outline-offset: 2px; }
+  .sidebar-footer {
     padding: 16px 22px;
     border-top: 1px solid rgba(255,255,255,0.08);
     font-size: 10.5px;
@@ -561,18 +593,28 @@ const CSS = `
 export default function App() {
   const [screen, setScreen] = useState('landing'); // 'landing' | 'app'
   const [active, setActive] = useState(SECTIONS[0].items[0].key);
+  const { usuario, sesion, cerrarSesion } = useSesion();
 
   const allItems = SECTIONS.flatMap(s => s.items);
   const current = allItems.find(i => i.key === active);
 
-  if (screen === 'landing') {
+  // Sin sesión solo se ve la pantalla de inicio. Si la sesión se cierra o vence
+  // mientras se usa el sistema, se vuelve a ella.
+  if (screen === 'landing' || !usuario || !sesion) {
     return (
         <>
           <style>{CSS}</style>
-          <Landing onEnter={() => setScreen('app')} />
+          <Landing>
+            <Login onEnter={() => setScreen('app')} />
+          </Landing>
         </>
     );
   }
+
+  const salir = async () => {
+    await cerrarSesion();
+    setScreen('landing');
+  };
 
   return (
       <>
@@ -598,7 +640,21 @@ export default function App() {
                   ))}
                 </div>
             ))}
-            <div className="sidebar-footer">Spring Boot · PostgreSQL · React</div>
+            <div className="sidebar-pie">
+              <div className="sidebar-usuario">
+                {usuario.photoURL
+                    ? <img className="sidebar-usuario-foto" src={usuario.photoURL} alt="" referrerPolicy="no-referrer" />
+                    : <span className="sidebar-usuario-foto" aria-hidden="true">{(sesion.nombre ?? sesion.correo).charAt(0)}</span>}
+                <div className="sidebar-usuario-datos">
+                  <div className="sidebar-usuario-nombre" title={sesion.correo}>{sesion.nombre ?? sesion.correo}</div>
+                  <div className="sidebar-usuario-rol">{sesion.administrador ? 'Administrador' : 'Solo lectura'}</div>
+                </div>
+                <button className="sidebar-salir" onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión">
+                  <LogOut size={16} />
+                </button>
+              </div>
+              <div className="sidebar-footer">Spring Boot · PostgreSQL · React</div>
+            </div>
           </aside>
 
           <main className="main-content">
@@ -619,6 +675,7 @@ export default function App() {
                       service={current.service}
                       fields={current.fields}
                       acciones={current.acciones}
+                      puedeEditar={sesion.administrador}
                   />
                 </>
             )}

@@ -11,6 +11,8 @@ out/
 # Node
 frontend/node_modules/
 frontend/dist/
+# Configuración local de Firebase (ver frontend/.env.example)
+frontend/.env*.local
 
 # Sistema operativo
 .DS_Store

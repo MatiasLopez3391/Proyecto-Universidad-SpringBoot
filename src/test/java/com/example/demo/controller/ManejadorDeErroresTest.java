@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.config.ComoAdministrador;
+import com.example.demo.config.SeguridadConfig;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,8 +29,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Prueba la capa web de forma aislada: el servicio es un simulacro (mock) y
  * se verifica que cada error llegue al cliente con su código HTTP y en el
  * formato RFC 9457 (Problem Details).
+ *
+ * <p>Usa la configuración de seguridad real, con el token de un administrador.</p>
  */
 @WebMvcTest(EstudianteController.class)
+@Import(SeguridadConfig.class)
+@ComoAdministrador
 class ManejadorDeErroresTest {
 
     private static final String ESTUDIANTES = "/api/v1/estudiantes";

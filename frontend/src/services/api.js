@@ -1,6 +1,43 @@
 import axios from 'axios';
+import { auth } from '../firebase';
 
 const BASE_URL = '/api/v1';
+
+// Evento que avisa que el backend rechazó la sesión (SesionContext lo escucha y la cierra).
+export const SESION_RECHAZADA = 'sesion-rechazada';
+
+// Cada pedido lleva el ID token de Firebase. getIdToken() lo renueva solo cuando
+// está por vencer (duran una hora); el resto de las veces devuelve el guardado.
+axios.interceptors.request.use(async (pedido) => {
+  const usuario = auth?.currentUser;
+  if (usuario) pedido.headers.Authorization = `Bearer ${await usuario.getIdToken()}`;
+  return pedido;
+});
+
+// Si el backend responde 401 con una sesión abierta, el token pudo vencer entre que se
+// leyó y se usó: se fuerza uno nuevo y se reintenta una sola vez. Si vuelve a fallar,
+// la sesión no sirve y se avisa para cerrarla.
+axios.interceptors.response.use(
+  (respuesta) => respuesta,
+  async (error) => {
+    const pedido = error.config;
+    const usuario = auth?.currentUser;
+    if (error.response?.status === 401 && usuario && pedido) {
+      if (!pedido.reintentado) {
+        pedido.reintentado = true;
+        await usuario.getIdToken(true);
+        return axios(pedido);
+      }
+      window.dispatchEvent(new Event(SESION_RECHAZADA));
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Quién inició sesión y si es administrador: {correo, nombre, administrador}.
+export const sesionService = {
+  obtener: () => axios.get(`${BASE_URL}/sesion`),
+};
 
 // Función genérica para crear un servicio CRUD para cada entidad
 const createService = (endpoint) => ({

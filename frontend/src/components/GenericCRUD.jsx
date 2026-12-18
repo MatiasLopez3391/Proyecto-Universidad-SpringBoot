@@ -25,7 +25,9 @@ const soloLoQueCambio = (actual, antes) => Object.fromEntries(
 // Filas por página de la tabla.
 const TAMANIO_DE_PAGINA = 20;
 
-export default function GenericCRUD({ title, service, fields, acciones = [] }) {
+// puedeEditar: muestra los botones para crear, editar, borrar y aplicar acciones. Es solo
+// comodidad para quien no es administrador: el backend rechaza esos pedidos igual (403).
+export default function GenericCRUD({ title, service, fields, acciones = [], puedeEditar = false }) {
   const [items, setItems]     = useState([]);
   const [pagina, setPagina]   = useState({ number: 0, totalPages: 0, totalElements: 0 });
   const [todos, setTodos]     = useState([]);   // todos los registros, para las relaciones uno a uno
@@ -196,11 +198,13 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
       <div className="crud-container">
         {error && <div className="error-banner">{error}</div>}
 
-        <div className="crud-topbar">
-          <button className="btn btn-primary" onClick={openCreate}>
-            + Nuevo registro
-          </button>
-        </div>
+        {puedeEditar && (
+            <div className="crud-topbar">
+              <button className="btn btn-primary" onClick={openCreate}>
+                + Nuevo registro
+              </button>
+            </div>
+        )}
 
         {loading ? (
             <div className="loading">Cargando datos…</div>
@@ -212,12 +216,12 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
                 <tr>
                   <th>ID</th>
                   {displayFields.map(f => <th key={f.name}>{f.label}</th>)}
-                  <th>Acciones</th>
+                  {puedeEditar && <th>Acciones</th>}
                 </tr>
                 </thead>
                 <tbody>
                 {items.length === 0 ? (
-                    <tr><td colSpan={displayFields.length + 2} style={{ padding: 0 }}>
+                    <tr><td colSpan={displayFields.length + (puedeEditar ? 2 : 1)} style={{ padding: 0 }}>
                       <div className="empty-state">Sin registros disponibles</div>
                     </td></tr>
                 ) : items.map(item => (
@@ -226,7 +230,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
                       {displayFields.map(f => (
                           <td key={f.name}>{mostrar(f, item[f.name])}</td>
                       ))}
-                      <td>
+                      {puedeEditar && <td>
                         <div className="acciones-fila">
                           {acciones.filter(a => item.accionesDisponibles?.includes(a.clave)).map(a => (
                               <BotonIcono key={a.clave} titulo={a.texto} icono={a.icono} peligro={a.peligro}
@@ -235,7 +239,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
                           <BotonIcono titulo="Editar" icono={Pencil} onClick={() => openEdit(item)} />
                           <BotonIcono titulo="Eliminar" icono={Trash2} peligro onClick={() => handleDelete(item.id)} />
                         </div>
-                      </td>
+                      </td>}
                     </tr>
                 ))}
                 </tbody>

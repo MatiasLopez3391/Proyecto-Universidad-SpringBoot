@@ -38,7 +38,8 @@ const QUOTES = [
     }
 ];
 
-export default function Landing({ onEnter }) {
+// children: el acceso al sistema (inicio de sesión y botón para entrar), debajo de las frases.
+export default function Landing({ children }) {
     const [idx, setIdx] = useState(0);
     const [fade, setFade] = useState(true);
 
@@ -215,26 +216,7 @@ export default function Landing({ onEnter }) {
                     ))}
                 </div>
 
-                {/* Enter button */}
-                <button
-                    onClick={onEnter}
-                    style={{
-                        fontFamily: "'Jost', sans-serif",
-                        fontSize: '13px', fontWeight: 500,
-                        letterSpacing: '2px', textTransform: 'uppercase',
-                        padding: '14px 40px',
-                        background: 'linear-gradient(135deg, #2c6fad, #4a90d9)',
-                        color: '#e8f4fd',
-                        border: '1px solid rgba(107,174,214,0.40)',
-                        borderRadius: '40px', cursor: 'pointer',
-                        boxShadow: '0 4px 20px rgba(44,111,173,0.40)',
-                        transition: 'all 0.20s ease'
-                    }}
-                    onMouseEnter={e => { e.target.style.transform = 'translateY(-2px)'; e.target.style.boxShadow = '0 8px 28px rgba(44,111,173,0.55)'; }}
-                    onMouseLeave={e => { e.target.style.transform = 'translateY(0)'; e.target.style.boxShadow = '0 4px 20px rgba(44,111,173,0.40)'; }}
-                >
-                    Ingresar al Sistema
-                </button>
+                {children}
             </div>
         </div>
     );

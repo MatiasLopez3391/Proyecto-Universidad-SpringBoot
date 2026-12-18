@@ -1,5 +1,6 @@
 package com.example.demo.integracion;
 
+import com.example.demo.config.ComoAdministrador;
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,8 +24,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  *
  * <p>Después de cada prueba la base vuelve al estado inicial, así que cada
  * prueba puede modificar datos sin afectar a las demás.</p>
+ *
+ * <p>Cada pedido llega con el token de un administrador ({@link ComoAdministrador}).</p>
  */
 @SpringBootTest
+@ComoAdministrador
 @AutoConfigureMockMvc
 @AutoConfigureEmbeddedDatabase(provider = EMBEDDED, refresh = AFTER_EACH_TEST_METHOD)
 abstract class PruebaDeIntegracion {
