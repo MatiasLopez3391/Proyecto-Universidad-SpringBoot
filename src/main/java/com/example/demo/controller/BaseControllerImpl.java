@@ -4,10 +4,12 @@ import com.example.demo.model.Base;
 import com.example.demo.service.BaseService;
 import tools.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
 import java.io.Serializable;
+import java.net.URI;
 
 /**
  * Implementación abstracta y genérica de los controladores REST del sistema.
@@ -68,10 +70,16 @@ public abstract class BaseControllerImpl<E extends Base, ID extends Serializable
         return ResponseEntity.ok(servicio.findById(id));
     }
 
-    /** Crea un registro. Responde 201, o 400 si los datos no son válidos. */
+    /**
+     * Crea un registro. Responde 201 con la cabecera {@code Location} (la URL
+     * del registro nuevo), o 400 si los datos no son válidos.
+     */
     @PostMapping("")
     public ResponseEntity<?> save(@RequestBody E entity) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(servicio.save(entity));
+        E creado = servicio.save(entity);
+        URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(creado.getId()).toUri();
+        return ResponseEntity.created(ubicacion).body(creado);
     }
 
     /** Modifica los campos recibidos. Responde 200, 400 si los datos no son válidos o 404 si no existe. */

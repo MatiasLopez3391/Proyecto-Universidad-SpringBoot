@@ -94,8 +94,18 @@ class ValidacionTest extends PruebaDeIntegracion {
         // El estado solo cambia con las acciones (ver EjecucionEstadoTest).
         editar("/ejecuciones/1", "{\"estado\":\"PAUSADO\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("El campo 'estado' no se puede modificar."));
+                .andExpect(jsonPath("$.detail").value("El estado no se edita directamente: usa las acciones comenzar, pausar, reanudar, finalizar o cancelar."));
         obtener("/ejecuciones/1").andExpect(jsonPath("$.estado").value("EN_CURSO"));
+
+        // El mismo estado que ya tiene se acepta: es lo que pasa al reenviar el registro.
+        editar("/ejecuciones/1", "{\"estado\":\"EN_CURSO\",\"recursosDisponibles\":4}")
+                .andExpect(status().isOk());
+
+        // Un valor que no existe lista los valores permitidos.
+        editar("/ejecuciones/1", "{\"estado\":\"Terminado\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(
+                        "Valores permitidos: PENDIENTE, EN_CURSO, PAUSADO, FINALIZADO, CANCELADO")));
     }
 
     @Test

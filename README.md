@@ -25,8 +25,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 universidad-springboot/
 ├── src/main/java/com/example/demo/
 │   ├── UniversidadApplication.java     # Punto de entrada Spring Boot
-│   ├── JacksonConfig.java              # Configuración JSON (relaciones como {id, etiqueta})
-│   ├── config/ReferenciasModule.java   # Relaciones en JSON como {id, etiqueta}
+│   ├── config/                         # Configuración de Jackson: relaciones en JSON como {id, etiqueta}
 │   ├── exception/                      # Excepciones propias (EntidadEnUsoException)
 │   ├── model/                          # 13 entidades JPA
 │   │   ├── Base.java                   # Clase base con @Id autogenerado
@@ -128,10 +127,10 @@ Todos los recursos siguen el mismo patrón bajo `/api/v1/`:
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/v1/{recurso}` | Listar todos |
-| GET | `/api/v1/{recurso}/page` | Listar paginado |
+| GET | `/api/v1/{recurso}/page?page=0&size=10` | Listar paginado: `{content, page}`, ordenado por `id` salvo que se indique `sort` |
 | GET | `/api/v1/{recurso}/{id}` | Obtener por ID |
-| POST | `/api/v1/{recurso}` | Crear nuevo (el `id` del cuerpo se ignora) |
-| PUT | `/api/v1/{recurso}/{id}` | Modificar los campos enviados |
+| POST | `/api/v1/{recurso}` | Crear nuevo: responde 201 con la URL del registro en `Location` (el `id` del cuerpo se ignora) |
+| PUT | `/api/v1/{recurso}/{id}` | Modificar los campos enviados. Los campos calculados que devuelve la API (`etiqueta`, `accionesDisponibles`) se ignoran, así que un registro se puede reenviar tal como llegó |
 | DELETE | `/api/v1/{recurso}/{id}` | Eliminar |
 
 ### Errores
@@ -158,7 +157,7 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 
 | Código | Cuándo |
 |---|---|
-| 400 | Datos inválidos: JSON mal formado, campo inexistente o de solo lectura, relación con un id que no existe o un campo que no cumple las validaciones |
+| 400 | Datos inválidos: JSON mal formado, campo inexistente, relación con un id que no existe o un campo que no cumple las validaciones |
 | 404 | El registro o la ruta no existen |
 | 405 | Método HTTP no permitido en esa ruta |
 | 409 | No se puede eliminar porque tiene registros asociados, o el estado de la ejecución no permite la acción |
@@ -184,7 +183,7 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 
 ### Estado de una ejecución
 
-Toda ejecución empieza **Pendiente**, y su estado solo cambia con estas acciones (`POST`, sin cuerpo). Cada una responde la ejecución actualizada, o 409 si el estado actual no la permite. El campo `accionesDisponibles` de cada ejecución indica cuáles se pueden aplicar.
+Toda ejecución empieza **Pendiente**, y su estado solo cambia con estas acciones (`POST`, sin cuerpo). Cada una responde la ejecución actualizada, o 409 si el estado actual no la permite. El campo `accionesDisponibles` de cada ejecución indica cuáles se pueden aplicar. Enviar en un alta o una edición un `estado` distinto del actual responde 400.
 
 | Acción | Ruta | Cambio de estado |
 |---|---|---|

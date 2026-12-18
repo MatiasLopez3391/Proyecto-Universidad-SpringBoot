@@ -1,7 +1,6 @@
 package com.example.demo.exception;
 
 import tools.jackson.core.JacksonException;
-import tools.jackson.databind.exc.IgnoredPropertyException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
@@ -31,11 +30,13 @@ public class DatosInvalidosException extends RuntimeException {
      * @return la excepción con un mensaje legible
      */
     public static DatosInvalidosException desdeJson(JacksonException error) {
+        // Una regla del modelo que se rompió mientras Jackson leía el JSON (por ejemplo,
+        // cambiar el estado de una ejecución) ya trae su propio mensaje.
+        if (error.getCause() instanceof DatosInvalidosException propia) {
+            return propia;
+        }
         if (error instanceof UnrecognizedPropertyException campo) {
             return new DatosInvalidosException("El campo '" + campo.getPropertyName() + "' no existe.");
-        }
-        if (error instanceof IgnoredPropertyException campo) {
-            return new DatosInvalidosException("El campo '" + campo.getPropertyName() + "' no se puede modificar.");
         }
         if (error instanceof InvalidFormatException formato && formato.getTargetType().isEnum()) {
             String permitidos = Arrays.stream(formato.getTargetType().getEnumConstants())

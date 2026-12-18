@@ -520,7 +520,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      *
      * <p>Comparar solo el nombre no alcanza: {@code Soluciones} tiene dos
      * lados inversos con {@code mappedBy = "soluciones"}, uno que viene de
-     * {@code ProyectoDeGrado} y otro de {@code Resultados}.</p>
+     * {@code ProyectoDeGrado} y otro de {@code Estudiante}.</p>
      *
      * @return el campo, accesible, o {@code null} si la relación es unidireccional
      */
