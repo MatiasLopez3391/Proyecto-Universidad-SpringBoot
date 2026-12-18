@@ -1,6 +1,6 @@
 package com.example.demo.controller;
 
-import com.example.demo.JacksonConfig;
+import com.example.demo.config.JacksonConfig;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;

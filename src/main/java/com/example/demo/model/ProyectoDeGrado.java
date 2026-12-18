@@ -70,7 +70,7 @@ public class ProyectoDeGrado extends Base {
     private EjecucionDelProyecto ejecucion;
 
     /** Solución propuesta por el proyecto. */
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "soluciones_id")
     private Soluciones soluciones;
 

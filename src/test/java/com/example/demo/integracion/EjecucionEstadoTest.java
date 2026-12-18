@@ -22,7 +22,7 @@ class EjecucionEstadoTest extends PruebaDeIntegracion {
 
         crear("/ejecuciones", "{\"proyectoDeGrado\":{\"id\":" + proyecto + "},\"estado\":\"FINALIZADO\"}")
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("El campo 'estado' no se puede modificar."));
+                .andExpect(jsonPath("$.detail").value("El estado no se edita directamente: usa las acciones comenzar, pausar, reanudar, finalizar o cancelar."));
 
         crear("/ejecuciones", "{\"proyectoDeGrado\":{\"id\":" + proyecto + "},\"recursosDisponibles\":5}")
                 .andExpect(status().isCreated())

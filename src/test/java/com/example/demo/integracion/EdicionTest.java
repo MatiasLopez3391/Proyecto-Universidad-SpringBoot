@@ -24,6 +24,26 @@ class EdicionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    @DisplayName("Un registro se puede reenviar tal como lo devolvió la API")
+    void reenviarLoQueDevolvioLaApi() throws Exception {
+        // La respuesta trae campos calculados (etiqueta, accionesDisponibles) y las
+        // relaciones como {id, etiqueta}: reenviarla no debe fallar ni cambiar nada.
+        for (String ruta : new String[]{"/estudiantes/1", "/personal-docente/1", "/ejecuciones/1"}) {
+            String original = json.writeValueAsString(leer(ruta));
+            editar(ruta, original).andExpect(status().isOk());
+            assertThat(json.writeValueAsString(leer(ruta))).isEqualTo(original);
+        }
+    }
+
+    @Test
+    @DisplayName("Un alta responde 201 con la URL del registro nuevo en Location")
+    void altaConLocation() throws Exception {
+        crear("/regiones", "{\"parteEspecificaDelPais\":\"Neuquén\"}")
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.matchesPattern(".*/api/v1/regiones/\\d+")));
+    }
+
+    @Test
     @DisplayName("Los listados siguen ordenados por id después de editar un registro")
     void listadosOrdenadosPorId() throws Exception {
         // Sin un orden explícito, PostgreSQL devolvía el registro editado al final.
@@ -31,7 +51,9 @@ class EdicionTest extends PruebaDeIntegracion {
 
         obtener("/universidades").andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.contains(1, 2, 3)));
         obtener("/universidades/page?size=2")
-                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(1, 2)));
+                .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(1, 2)))
+                .andExpect(jsonPath("$.page.totalElements").value(3))
+                .andExpect(jsonPath("$.page.totalPages").value(2));
         // Un orden pedido explícitamente se respeta.
         obtener("/universidades/page?sort=id,desc")
                 .andExpect(jsonPath("$.content[*].id").value(org.hamcrest.Matchers.contains(3, 2, 1)));
