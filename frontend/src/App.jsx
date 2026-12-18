@@ -6,7 +6,8 @@ import {
   universidadService, estudianteService, personalDocenteService,
   proyectoDeGradoService, ejecucionService, regionService,
   problemasService, necesidadesService, solucionesService,
-  resultadosService, recoleccionService, recopilacionService, interfazService
+  resultadosService, recoleccionService, recopilacionService, interfazService,
+  carreraService, conocimientoService
 } from './services/api';
 
 const SECTIONS = [
@@ -18,7 +19,7 @@ const SECTIONS = [
         bg: 'https://images.unsplash.com/photo-1592280771190-3e2e4d571952?w=1200&q=80',
         fields: [
           { name: 'cunaDelConocimiento', label: 'Cuna del Conocimiento' },
-          { name: 'diferentesCarreras',  label: 'Carreras' },
+          { name: 'carreras',            label: 'Carreras', relacion: carreraService, multiple: true },
           { name: 'esPublica',           label: 'Pública', type: 'boolean' },
           { name: 'regiones',            label: 'Regiones', relacion: regionService, multiple: true },
         ]
@@ -33,7 +34,8 @@ const SECTIONS = [
           { name: 'universidad', label: 'Universidad', relacion: universidadService },
           { name: 'docente', label: 'Docente', relacion: personalDocenteService },
           { name: 'proyectoDeGrado', label: 'Proyecto de Grado', relacion: proyectoDeGradoService },
-          { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService },
+          // La ejecución es la de su proyecto: se muestra, pero no se elige.
+          { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService, soloLectura: true },
           { name: 'soluciones', label: 'Soluciones', relacion: solucionesService, multiple: true },
         ]
       },
@@ -43,7 +45,7 @@ const SECTIONS = [
         fields: [
           { name: 'nombre',       label: 'Nombre' },
           { name: 'apellido',     label: 'Apellido' },
-          { name: 'conocimiento', label: 'Conocimiento' },
+          { name: 'conocimientos', label: 'Conocimientos', relacion: conocimientoService, multiple: true },
           { name: 'experiencia',  label: 'Experiencia' },
           { name: 'trayectoria',  label: 'Trayectoria (años)', type: 'number' },
           { name: 'universidades', label: 'Universidades', relacion: universidadService, multiple: true },
@@ -171,6 +173,26 @@ const SECTIONS = [
           { name: 'efectosPositivosYNegativos',                 label: 'Efectos (+/-)', type: 'number' },
           { name: 'medidasDeSatisfaccionDeDiferentesAspectos',  label: 'Satisfacción', type: 'number' },
           { name: 'ejecucion', label: 'Ejecución', relacion: ejecucionService, unico: true },
+        ]
+      },
+    ]
+  },
+  {
+    // Catálogos compartidos: cada nombre se carga una vez y lo eligen varias universidades o docentes.
+    group: 'Catálogos',
+    items: [
+      {
+        key: 'carreras', label: 'Carreras', icon: '🎒', service: carreraService,
+        bg: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=1200&q=80',
+        fields: [
+          { name: 'nombre', label: 'Nombre' },
+        ]
+      },
+      {
+        key: 'conocimientos', label: 'Conocimientos', icon: '🧠', service: conocimientoService,
+        bg: 'https://images.unsplash.com/photo-1555993539-1732b0258235?w=1200&q=80',
+        fields: [
+          { name: 'nombre', label: 'Nombre' },
         ]
       },
     ]
