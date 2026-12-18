@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
  *   <li>{@code GET    /api/v1/proyectos-de-grado/page}  — listar paginado</li>
  *   <li>{@code GET    /api/v1/proyectos-de-grado/{id}}  — obtener por ID</li>
  *   <li>{@code POST   /api/v1/proyectos-de-grado}       — crear nuevo</li>
- *   <li>{@code PUT    /api/v1/proyectos-de-grado/{id}}  — actualizar</li>
+ *   <li>{@code PATCH  /api/v1/proyectos-de-grado/{id}}  — modificar los campos enviados</li>
  *   <li>{@code DELETE /api/v1/proyectos-de-grado/{id}}  — eliminar</li>
  * </ul>
  *

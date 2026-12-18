@@ -93,7 +93,7 @@ class ManejadorDeErroresTest {
         given(servicio.update(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.any()))
                 .willThrow(new DatosInvalidosException("No existe el registro con id 99 indicado en el campo universidad."));
 
-        mvc.perform(put(ESTUDIANTES + "/1").contentType(MediaType.APPLICATION_JSON).content("{\"universidad\":{\"id\":99}}"))
+        mvc.perform(patch(ESTUDIANTES + "/1").contentType(MediaType.APPLICATION_JSON).content("{\"universidad\":{\"id\":99}}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("id 99")));
     }
@@ -125,10 +125,11 @@ class ManejadorDeErroresTest {
     @Test
     @DisplayName("Un método no permitido responde 405 en castellano")
     void metodoNoPermitido() throws Exception {
-        mvc.perform(patch(ESTUDIANTES + "/1"))
+        // PUT se reemplazó por PATCH en las ediciones.
+        mvc.perform(put(ESTUDIANTES + "/1").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(content().contentType(PROBLEM_JSON))
-                .andExpect(jsonPath("$.detail").value("El método PATCH no está permitido en esta ruta."));
+                .andExpect(jsonPath("$.detail").value("El método PUT no está permitido en esta ruta."));
     }
 
     @Test
