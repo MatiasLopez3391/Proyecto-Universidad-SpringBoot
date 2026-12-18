@@ -169,6 +169,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     public E save(E entity) {
         entity.setId(null);
         validar(entity);
+        validarReglasPropias(entity);
         resolverRelaciones(entity);
         verificarUnoAUno(entity);
         return cargarParaRespuesta(baseRepository.save(entity));
@@ -195,6 +196,7 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             throw DatosInvalidosException.desdeJson(e);
         }
         validar(existing);
+        validarReglasPropias(existing);
         resolverRelaciones(existing);
         verificarUnoAUno(existing);
         return cargarParaRespuesta(baseRepository.save(existing));
@@ -249,6 +251,17 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
             errores.merge(violacion.getPropertyPath().toString(), violacion.getMessage(), (a, b) -> a + "; " + b);
         }
         throw new ValidacionException(errores);
+    }
+
+    /**
+     * Punto de extensión para reglas que las anotaciones de validación no
+     * pueden expresar, como que un nombre no se repita. Se ejecuta después de
+     * las validaciones de las anotaciones y antes de guardar; por defecto no hace nada.
+     *
+     * @param entidad registro a punto de guardarse
+     * @throws ValidacionException si alguna regla no se cumple
+     */
+    protected void validarReglasPropias(E entidad) {
     }
 
     /**

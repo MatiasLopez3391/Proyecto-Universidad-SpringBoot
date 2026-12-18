@@ -1,5 +1,6 @@
 package com.example.demo.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -14,8 +15,13 @@ import java.util.List;
  *   <li>{@code ManyToOne} con {@link Universidad}.</li>
  *   <li>{@code ManyToOne} con {@link PersonalDocente} (tutor).</li>
  *   <li>{@code ManyToOne} con {@link ProyectoDeGrado}.</li>
- *   <li>{@code ManyToOne} con {@link EjecucionDelProyecto}.</li>
+ *   <li>{@code ManyToMany} con {@link Soluciones}
+ *       (tabla intermedia {@code estudiante_solucion}).</li>
  * </ul>
+ *
+ * <p>La ejecución del estudiante no se guarda: es la de su proyecto
+ * ({@link #getEjecucion()}). Guardarla repetía un dato que el proyecto ya
+ * determina (dependencia transitiva, tercera forma normal).</p>
  *
  * @author Matías López
  * @version 1.0
@@ -53,10 +59,6 @@ public class Estudiante extends Base {
     @JoinColumn(name = "proyecto_id")
     private ProyectoDeGrado proyectoDeGrado;
 
-    /** Ejecución del proyecto en la que participa. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ejecucion_id")
-    private EjecucionDelProyecto ejecucion;
 
     /** Soluciones que piensa el estudiante. */
     @ManyToMany(fetch = FetchType.LAZY)
@@ -66,6 +68,20 @@ public class Estudiante extends Base {
         inverseJoinColumns = @JoinColumn(name = "solucion_id")
     )
     private List<Soluciones> soluciones;
+
+    /**
+     * Ejecución del proyecto del estudiante, obtenida de su proyecto.
+     *
+     * <p>No se guarda en la base: la API la devuelve como dato de solo
+     * lectura y, si llega en un pedido, se ignora.</p>
+     *
+     * @return la ejecución del proyecto, o {@code null} si el estudiante no
+     *         tiene proyecto o el proyecto todavía no se ejecuta
+     */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    public EjecucionDelProyecto getEjecucion() {
+        return proyectoDeGrado != null ? proyectoDeGrado.getEjecucion() : null;
+    }
 
     @Override
     public String getEtiqueta() {

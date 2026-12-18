@@ -12,7 +12,6 @@ import lombok.*;
  *
  * <p><b>Relaciones:</b></p>
  * <ul>
- *   <li>{@code OneToOne} con {@link Soluciones}.</li>
  *   <li>{@code OneToOne} con {@link EjecucionDelProyecto}.</li>
  * </ul>
  *
@@ -48,9 +47,10 @@ public class Resultados extends Base {
     @Max(value = 10, message = "debe estar entre 1 y 10")
     private int medidasDeSatisfaccionDeDiferentesAspectos;
 
-    /** Ejecución del proyecto de la que emergen estos resultados. */
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ejecucion_id")
+    /** Ejecución del proyecto de la que emergen estos resultados; obligatoria (participación total). */
+    @NotNull(message = "es obligatorio")
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "ejecucion_id", nullable = false)
     private EjecucionDelProyecto ejecucion;
 
     @Override

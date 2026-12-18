@@ -11,7 +11,11 @@ import java.util.List;
  *
  * <p><b>Relaciones:</b></p>
  * <ul>
- *   <li>{@code ManyToOne} con {@link Universidad}.</li>
+ *   <li>{@code ManyToMany} con {@link Universidad}
+ *       (tabla intermedia {@code docente_universidad}).</li>
+ *   <li>{@code ManyToMany} con {@link Conocimiento}
+ *       (tabla intermedia {@code docente_conocimiento}).</li>
+ *   <li>{@code ManyToOne} con {@link Recopilacion}.</li>
  *   <li>{@code OneToMany} con {@link Estudiante} (tutoría).</li>
  *   <li>{@code ManyToMany} con {@link EjecucionDelProyecto}
  *       (tabla intermedia {@code ejecucion_docente}).</li>
@@ -35,9 +39,14 @@ public class PersonalDocente extends Base {
     @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String apellido;
 
-    /** Área o áreas de conocimiento del docente. */
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
-    private String conocimiento;
+    /** Áreas de conocimiento que domina el docente (catálogo compartido). */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "docente_conocimiento",
+        joinColumns = @JoinColumn(name = "docente_id"),
+        inverseJoinColumns = @JoinColumn(name = "conocimiento_id")
+    )
+    private List<Conocimiento> conocimientos;
 
     /** Descripción de la experiencia profesional. */
     @Size(max = 255, message = "admite como máximo 255 caracteres")

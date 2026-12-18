@@ -2,7 +2,6 @@ package com.example.demo.model;
 
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.TransicionDeEstadoException;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import jakarta.persistence.*;
@@ -23,7 +22,6 @@ import java.util.List;
  *   <li>{@code OneToOne} con {@link ProyectoDeGrado}.</li>
  *   <li>{@code ManyToMany} con {@link PersonalDocente}
  *       (tabla {@code ejecucion_docente}).</li>
- *   <li>{@code OneToMany} con {@link Estudiante}.</li>
  *   <li>{@code OneToOne} con {@link Resultados}.</li>
  * </ul>
  *
@@ -52,9 +50,10 @@ public class EjecucionDelProyecto extends Base {
     @Min(value = 0, message = "no pueden ser negativos")
     private int recursosDisponibles;
 
-    /** Proyecto de grado al que pertenece esta ejecución. */
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "proyecto_de_grado_id")
+    /** Proyecto de grado al que pertenece esta ejecución; obligatorio (participación total). */
+    @NotNull(message = "es obligatorio")
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "proyecto_de_grado_id", nullable = false)
     private ProyectoDeGrado proyectoDeGrado;
 
     /** Docentes que participan activamente en esta ejecución. */
@@ -65,12 +64,6 @@ public class EjecucionDelProyecto extends Base {
         inverseJoinColumns = @JoinColumn(name = "docente_id")
     )
     private List<PersonalDocente> docentes;
-
-    /** Estudiantes que participan en esta ejecución. */
-    @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
-    @OneToMany(mappedBy = "ejecucion", fetch = FetchType.LAZY)
-    @JsonIgnore
-    private List<Estudiante> estudiantes;
 
     /** Resultados generados al avanzar o finalizar la ejecución. */
     @Composicion("resultado")

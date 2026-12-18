@@ -14,7 +14,7 @@ class SerializacionTest extends PruebaDeIntegracion {
     @ParameterizedTest(name = "GET {0} responde un JSON válido")
     @ValueSource(strings = {"/universidades", "/estudiantes", "/personal-docente", "/proyectos-de-grado",
             "/ejecuciones", "/soluciones", "/resultados", "/regiones", "/problemas", "/necesidades",
-            "/recolecciones", "/recopilaciones", "/interfaces-ingreso"})
+            "/recolecciones", "/recopilaciones", "/interfaces-ingreso", "/carreras", "/conocimientos"})
     @DisplayName("Todas las listas responden un JSON válido, sin referencias circulares")
     void listasValidas(String ruta) throws Exception {
         var lista = leer(ruta);
