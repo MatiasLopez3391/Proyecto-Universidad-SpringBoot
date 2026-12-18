@@ -7,7 +7,9 @@ const createService = (endpoint) => ({
   getAll:    ()         => axios.get(`${BASE_URL}/${endpoint}`),
   getById:   (id)       => axios.get(`${BASE_URL}/${endpoint}/${id}`),
   create:    (data)     => axios.post(`${BASE_URL}/${endpoint}`, data),
-  update:    (id, data) => axios.put(`${BASE_URL}/${endpoint}/${id}`, data),
+  // Edición parcial (RFC 7396): solo los campos enviados cambian; null borra el valor.
+  update:    (id, data) => axios.patch(`${BASE_URL}/${endpoint}/${id}`, data,
+                                       { headers: { 'Content-Type': 'application/merge-patch+json' } }),
   remove:    (id)       => axios.delete(`${BASE_URL}/${endpoint}/${id}`),
   // Acción sobre un registro, por ejemplo POST /ejecuciones/1/comenzar.
   accion:    (id, nombre) => axios.post(`${BASE_URL}/${endpoint}/${id}/${nombre}`),

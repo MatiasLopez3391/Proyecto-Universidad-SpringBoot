@@ -17,6 +17,11 @@ function BotonIcono({ titulo, icono: Icono, peligro = false, onClick }) {
   );
 }
 
+
+// Devuelve solo los campos de "actual" que difieren de "antes" (comparando su JSON).
+const soloLoQueCambio = (actual, antes) => Object.fromEntries(
+  Object.entries(actual).filter(([campo, valor]) => JSON.stringify(valor) !== JSON.stringify(antes[campo])));
+
 export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   const [items, setItems]     = useState([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +29,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   const [showForm, setShowForm]   = useState(false);
   const [editing, setEditing]     = useState(null);
   const [formData, setFormData]   = useState({});
+  const [inicial, setInicial]     = useState({});   // valores al abrir la edición
   const [opciones, setOpciones]   = useState({});
   const [errorForm, setErrorForm] = useState(null);   // error al guardar, se muestra dentro del formulario
 
@@ -102,12 +108,12 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   };
 
   // Arma el JSON a enviar: cada relación viaja como {id} o null.
-  const armarPayload = () => {
-    const payload = { ...formData };
+  const armarPayload = (datos = formData) => {
+    const payload = { ...datos };
     // Un desplegable sin elegir viaja como null, para que el backend responda "es obligatorio".
     fields.filter(f => f.opciones).forEach(f => { if (payload[f.name] === '') payload[f.name] = null; });
     relaciones.forEach(f => {
-      const valor = formData[f.name];
+      const valor = datos[f.name];
       payload[f.name] = f.multiple
         ? valor.map(id => ({ id: Number(id) }))
         : (valor ? { id: Number(valor) } : null);
@@ -126,6 +132,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
       else                 data[f.name] = valor ?? '';
     });
     setFormData(data);
+    setInicial(data);
     setErrorForm(null);
     setShowForm(true);
   };
@@ -144,8 +151,12 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   };
   const handleSubmit = async () => {
     try {
-      if (editing) await service.update(editing.id, armarPayload());
-      else         await service.create(armarPayload());
+      if (editing) {
+        // PATCH: solo viajan los campos que el usuario cambió.
+        const cambios = soloLoQueCambio(armarPayload(), armarPayload(inicial));
+        if (Object.keys(cambios).length > 0) await service.update(editing.id, cambios);
+      }
+      else await service.create(armarPayload());
       setShowForm(false); load();
     } catch (e) { setErrorForm(mensajeDeError(e, 'Error al guardar. Verificá los datos ingresados.')); }
   };
