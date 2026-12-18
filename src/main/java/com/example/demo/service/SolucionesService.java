@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.solucion.SolucionesEntrada;
+import com.example.demo.dto.solucion.SolucionesRespuesta;
 import com.example.demo.model.Soluciones;
 
 /**
@@ -15,5 +17,6 @@ import com.example.demo.model.Soluciones;
  * @see BaseService
  * @see SolucionesServiceImpl
  */
-public interface SolucionesService extends BaseService<Soluciones, Long> {
+public interface SolucionesService
+        extends BaseService<SolucionesEntrada, SolucionesRespuesta, Long> {
 }

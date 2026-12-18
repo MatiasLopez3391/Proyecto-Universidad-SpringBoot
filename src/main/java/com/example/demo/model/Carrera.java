@@ -1,6 +1,5 @@
 package com.example.demo.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.List;
@@ -22,6 +21,5 @@ public class Carrera extends Catalogo {
     /** Universidades que ofrecen la carrera. */
     @BloqueaEliminacion(singular = "universidad", plural = "universidades")
     @ManyToMany(mappedBy = "carreras", fetch = FetchType.LAZY)
-    @JsonIgnore
     private List<Universidad> universidades;
 }

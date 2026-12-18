@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.estudiante.EstudianteEntrada;
+import com.example.demo.dto.estudiante.EstudianteRespuesta;
 import com.example.demo.model.Estudiante;
 
 /**
@@ -15,5 +17,6 @@ import com.example.demo.model.Estudiante;
  * @see BaseService
  * @see EstudianteServiceImpl
  */
-public interface EstudianteService extends BaseService<Estudiante, Long> {
+public interface EstudianteService
+        extends BaseService<EstudianteEntrada, EstudianteRespuesta, Long> {
 }

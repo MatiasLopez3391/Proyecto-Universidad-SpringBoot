@@ -1,14 +1,16 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.Recurso;
 import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.EntidadEnUsoException;
 import com.example.demo.exception.RecursoNoEncontradoException;
 import com.example.demo.exception.ValidacionException;
+import com.example.demo.mapper.MapeadorDeRecurso;
+import com.example.demo.mapper.Referencias;
 import com.example.demo.model.Base;
 import com.example.demo.model.BloqueaEliminacion;
 import com.example.demo.model.Composicion;
 import com.example.demo.repository.BaseRepository;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.FlushModeType;
 import jakarta.persistence.ManyToMany;
@@ -20,13 +22,15 @@ import jakarta.persistence.TypedQuery;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.hibernate.Hibernate;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.core.GenericTypeResolver;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -47,9 +51,11 @@ import java.util.TreeMap;
 /**
  * Implementación abstracta y genérica del contrato {@link BaseService}.
  *
- * <p>Provee la lógica CRUD estándar reutilizable para todas las entidades.
- * Cada servicio concreto (ej. {@code EstudianteServiceImpl}) extiende esta
- * clase e inyecta su repositorio específico mediante el constructor.</p>
+ * <p>Recibe y devuelve DTOs: cada recurso tiene un record de entrada
+ * ({@code I}, lo que acepta un POST o un PATCH) y uno de respuesta ({@code O}).
+ * Las entidades no salen de esta capa. La conversión la hace el mapper de
+ * MapStruct de cada recurso, siempre dentro de la transacción, así que la
+ * respuesta nunca necesita cargar datos con la sesión de Hibernate cerrada.</p>
  *
  * <p>Todos los métodos usan {@code @Transactional(rollbackFor = Exception.class)}
  * de Spring: si algo falla, incluso con una excepción comprobada, se deshacen
@@ -57,75 +63,86 @@ import java.util.TreeMap;
  *
  * <p>Los errores se lanzan como excepciones propias
  * ({@link RecursoNoEncontradoException}, {@link DatosInvalidosException},
- * {@link EntidadEnUsoException}) que {@code ManejadorDeErrores} traduce al
- * código HTTP correspondiente.</p>
+ * {@link ValidacionException}, {@link EntidadEnUsoException}) que
+ * {@code ManejadorDeErrores} traduce al código HTTP correspondiente.</p>
  *
- * @param <E>  tipo de la entidad, debe extender {@link Base}
+ * @param <E>  entidad
+ * @param <I>  DTO de entrada
+ * @param <O>  DTO de respuesta
  * @param <ID> tipo del identificador, generalmente {@code Long}
  *
  * @author Matías López
- * @version 1.0
+ * @version 2.0
  * @since 2026
  * @see BaseService
- * @see BaseRepository
+ * @see MapeadorDeRecurso
  */
-public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
-        implements BaseService<E, ID> {
+public abstract class BaseServiceImpl<E extends Base, I extends Record, O extends Recurso, ID extends Serializable>
+        implements BaseService<I, O, ID> {
+
+    /** Repositorio de la entidad. */
+    protected final BaseRepository<E, ID> baseRepository;
+
+    /** Conversiones entre la entidad y sus DTOs. */
+    protected final MapeadorDeRecurso<E, I, O> mapper;
+
+    /** Clase de la entidad y del DTO de entrada, leídas de los parámetros de tipo de la subclase. */
+    private final Class<E> claseEntidad;
+    private final Class<I> claseEntrada;
 
     /**
-     * Repositorio de acceso a datos inyectado por el constructor
-     * de cada subclase concreta.
-     */
-    protected BaseRepository<E, ID> baseRepository;
-
-    /**
-     * Constructor que recibe el repositorio específico de la entidad.
-     *
      * @param baseRepository repositorio JPA de la entidad concreta
+     * @param mapper         mapper de MapStruct del recurso
      */
-    protected BaseServiceImpl(BaseRepository<E, ID> baseRepository) {
+    @SuppressWarnings("unchecked") // los tipos vienen de la declaración de la subclase
+    protected BaseServiceImpl(BaseRepository<E, ID> baseRepository, MapeadorDeRecurso<E, I, O> mapper) {
         this.baseRepository = baseRepository;
+        this.mapper = mapper;
+        Class<?>[] tipos = GenericTypeResolver.resolveTypeArguments(getClass(), BaseServiceImpl.class);
+        this.claseEntidad = (Class<E>) tipos[0];
+        this.claseEntrada = (Class<I>) tipos[1];
     }
 
-    /**
-     * Conversor JSON de Spring, usado para aplicar actualizaciones parciales.
-     * Se inyecta por setter para no cambiar el constructor de las subclases.
-     */
-    protected ObjectMapper objectMapper;
+    /** Conversor JSON de Spring, usado para combinar un PATCH con el estado actual. */
+    private ObjectMapper objectMapper;
 
     @Autowired
     public void setObjectMapper(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
-    /** Validador de Bean Validation (las anotaciones @NotBlank, @Min, etc. de las entidades). */
-    protected Validator validator;
+    /** Validador de Bean Validation (las anotaciones @NotBlank, @Min, etc. de los DTOs de entrada). */
+    private Validator validator;
 
     @Autowired
     public void setValidator(Validator validator) {
         this.validator = validator;
     }
 
-    /** Acceso directo a JPA, usado para buscar las entidades relacionadas. */
+    /** Verifica y resuelve las referencias {@code {id}} de las entradas. */
+    private Referencias referencias;
+
+    @Autowired
+    public void setReferencias(Referencias referencias) {
+        this.referencias = referencias;
+    }
+
+    /** Acceso directo a JPA, usado por las reglas de las relaciones uno a uno. */
     @PersistenceContext
     protected EntityManager entityManager;
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
-    public List<E> findAll() {
-        List<E> registros = baseRepository.findAll(POR_ID);
-        registros.forEach(this::cargarParaRespuesta);
-        return registros;
+    public List<O> findAll() {
+        return baseRepository.findAll(POR_ID).stream().map(mapper::aRespuesta).toList();
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
-    public Page<E> findAll(Pageable pageable) {
-        Page<E> pagina = baseRepository.findAll(ordenadoPorIdSiNoTieneOrden(pageable));
-        pagina.forEach(this::cargarParaRespuesta);
-        return pagina;
+    public Page<O> findAll(Pageable pageable) {
+        return baseRepository.findAll(ordenadoPorIdSiNoTieneOrden(pageable)).map(mapper::aRespuesta);
     }
 
     /**
@@ -134,8 +151,8 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
      */
     @Override
     @Transactional(readOnly = true)
-    public E findById(ID id) {
-        return cargarParaRespuesta(buscar(id));
+    public O findById(ID id) {
+        return mapper.aRespuesta(buscar(id));
     }
 
     /**
@@ -162,44 +179,62 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
 
     /**
      * {@inheritDoc}
-     * Siempre crea un registro nuevo: si el JSON trae un {@code id}, se ignora.
+     *
+     * <p>Un alta es un parche sobre un registro vacío: los campos que el JSON
+     * no trae toman el valor inicial de la entidad (por ejemplo, {@code 0} o
+     * el estado {@code PENDIENTE}) y el resto del camino es el mismo que el de
+     * {@link #update}. El DTO de entrada no tiene {@code id}: si el JSON lo
+     * trae, se ignora y siempre se crea un registro nuevo.</p>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public E save(E entity) {
-        entity.setId(null);
-        validar(entity);
-        validarReglasPropias(entity);
-        resolverRelaciones(entity);
-        verificarUnoAUno(entity);
-        return cargarParaRespuesta(baseRepository.save(entity));
+    public O save(JsonNode cuerpo) {
+        E nueva = BeanUtils.instantiateClass(claseEntidad);
+        guardar(nueva, cuerpo, null);
+        return mapper.aRespuesta(baseRepository.save(nueva));
     }
 
     /**
      * {@inheritDoc}
-     * Recupera el registro existente y le aplica solo los campos que
-     * vienen en el JSON, con {@code readerForUpdating} de Jackson.
-     * Así, editar desde un formulario que no muestra las relaciones
-     * no las borra.
+     *
+     * <p>El estado actual del registro se expresa como DTO de entrada, se le
+     * aplica el parche ({@link MergePatch}) y el resultado pasa por las mismas
+     * validaciones que un alta. Así, editar desde un formulario que no muestra
+     * las relaciones no las borra.</p>
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public E update(ID id, JsonNode cambios) {
-        if (!(cambios instanceof ObjectNode objeto)) {
+    public O update(ID id, JsonNode cambios) {
+        E existente = buscar(id);
+        guardar(existente, cambios, existente);
+        return mapper.aRespuesta(baseRepository.save(existente));
+    }
+
+    /**
+     * Camino común de un alta y una edición: combina el JSON recibido con el
+     * estado de la entidad, lo lee como DTO de entrada, lo valida y lo copia
+     * sobre la entidad.
+     *
+     * @param entidad registro a completar (nuevo o existente)
+     * @param cuerpo  JSON recibido
+     * @param actual  el registro existente en una edición, {@code null} en un alta
+     */
+    private void guardar(E entidad, JsonNode cuerpo, E actual) {
+        if (!(cuerpo instanceof ObjectNode parche)) {
             throw new DatosInvalidosException("El cuerpo del pedido debe ser un objeto JSON.");
         }
-        E existing = buscar(id);
-        objeto.remove("id");
+        ObjectNode base = objectMapper.valueToTree(mapper.aEntrada(entidad));
+        I entrada;
         try {
-            objectMapper.readerForUpdating(existing).readValue(cambios);
+            entrada = objectMapper.treeToValue(MergePatch.aplicar(base, parche), claseEntrada);
         } catch (JacksonException e) {
             throw DatosInvalidosException.desdeJson(e);
         }
-        validar(existing);
-        validarReglasPropias(existing);
-        resolverRelaciones(existing);
-        verificarUnoAUno(existing);
-        return cargarParaRespuesta(baseRepository.save(existing));
+        validar(entrada);
+        validarReglasPropias(entrada, actual);
+        referencias.verificar(entrada, claseEntidad);
+        mapper.aplicar(entrada, entidad);
+        verificarUnoAUno(entidad);
     }
 
     /**
@@ -232,22 +267,22 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     }
 
     /**
-     * Verifica las reglas de validación de la entidad.
+     * Verifica las reglas de validación del DTO de entrada.
      *
      * <p>Se valida acá y no con {@code @Valid} en el controlador porque una
      * edición recibe solo algunos campos: las reglas se comprueban sobre la
-     * entidad ya combinada con los valores que tenía.</p>
+     * entrada ya combinada con los valores que tenía el registro.</p>
      *
-     * @param entidad registro a punto de guardarse
+     * @param entrada datos a punto de guardarse
      * @throws ValidacionException con el mensaje de cada campo inválido
      */
-    private void validar(E entidad) {
-        Set<ConstraintViolation<E>> violaciones = validator.validate(entidad);
+    private void validar(I entrada) {
+        Set<ConstraintViolation<I>> violaciones = validator.validate(entrada);
         if (violaciones.isEmpty()) {
             return;
         }
         Map<String, String> errores = new TreeMap<>();
-        for (ConstraintViolation<E> violacion : violaciones) {
+        for (ConstraintViolation<I> violacion : violaciones) {
             errores.merge(violacion.getPropertyPath().toString(), violacion.getMessage(), (a, b) -> a + "; " + b);
         }
         throw new ValidacionException(errores);
@@ -256,42 +291,15 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
     /**
      * Punto de extensión para reglas que las anotaciones de validación no
      * pueden expresar, como que un nombre no se repita. Se ejecuta después de
-     * las validaciones de las anotaciones y antes de guardar; por defecto no hace nada.
+     * las validaciones de las anotaciones y antes de tocar la entidad; por
+     * defecto no hace nada.
      *
-     * @param entidad registro a punto de guardarse
-     * @throws ValidacionException si alguna regla no se cumple
+     * @param entrada datos recibidos, ya combinados con los actuales en un PATCH
+     * @param actual  registro que se modifica, o {@code null} en un alta
+     * @throws ValidacionException      si una regla de un campo no se cumple
+     * @throws DatosInvalidosException  si el pedido no es válido por otro motivo
      */
-    protected void validarReglasPropias(E entidad) {
-    }
-
-    /**
-     * Carga, dentro de la transacción, lo que la respuesta JSON va a leer.
-     *
-     * <p>Con {@code spring.jpa.open-in-view=false}, la sesión de Hibernate se
-     * cierra al salir del servicio, antes de que se arme el JSON. Cada
-     * relación se responde como {@code {id, etiqueta}} (ver
-     * {@code ReferenciasModule}), y la etiqueta puede navegar otras
-     * relaciones: la de una ejecución usa el título de su proyecto. Por eso
-     * se calcula acá la etiqueta del registro y la de cada relación que va
-     * en la respuesta, y así Hibernate carga todo lo necesario.</p>
-     *
-     * @param entidad registro que se va a devolver
-     * @return el mismo registro
-     */
-    protected E cargarParaRespuesta(E entidad) {
-        entidad.getEtiqueta();
-        for (Class<?> clase = Hibernate.getClass(entidad); clase != null; clase = clase.getSuperclass()) {
-            for (Field campo : clase.getDeclaredFields()) {
-                if (campo.isAnnotationPresent(JsonIgnore.class) || !Base.class.isAssignableFrom(tipoRelacionado(campo))) {
-                    continue;
-                }
-                campo.setAccessible(true);
-                for (Object relacionada : comoColeccion(leer(campo, entidad))) {
-                    ((Base) Hibernate.unproxy(relacionada)).getEtiqueta();
-                }
-            }
-        }
-        return entidad;
+    protected void validarReglasPropias(I entrada, E actual) {
     }
 
     /**
@@ -337,64 +345,6 @@ public abstract class BaseServiceImpl<E extends Base, ID extends Serializable>
         if (!errores.isEmpty()) {
             throw new ValidacionException(errores);
         }
-    }
-
-    /**
-     * Reemplaza las relaciones recibidas en el JSON por las entidades reales.
-     *
-     * <p>El frontend envía cada relación como {@code {"id": 2}}. Este método
-     * busca esa entidad en la base para guardarla bien y devolverla con su
-     * etiqueta. Si el id no existe, lanza un error claro en lugar del error
-     * de clave foránea de la base.</p>
-     *
-     * @param entidad registro a punto de guardarse
-     */
-    private void resolverRelaciones(Object entidad) {
-        for (Class<?> clase = entidad.getClass(); clase != null; clase = clase.getSuperclass()) {
-            for (Field campo : clase.getDeclaredFields()) {
-                boolean individual = campo.isAnnotationPresent(ManyToOne.class)
-                        || (campo.isAnnotationPresent(OneToOne.class)
-                            && campo.getAnnotation(OneToOne.class).mappedBy().isEmpty());
-                boolean multiple = campo.isAnnotationPresent(ManyToMany.class)
-                        && campo.getAnnotation(ManyToMany.class).mappedBy().isEmpty();
-                if (!individual && !multiple) {
-                    continue;
-                }
-                campo.setAccessible(true);
-                Object valor = leer(campo, entidad);
-                if (valor == null) {
-                    continue;
-                }
-                if (individual) {
-                    escribir(campo, entidad, buscarRelacionada(campo, valor, campo.getType()));
-                } else {
-                    Class<?> tipoElemento = (Class<?>) ((ParameterizedType) campo.getGenericType())
-                            .getActualTypeArguments()[0];
-                    List<Object> resueltas = new ArrayList<>();
-                    for (Object elemento : (Collection<?>) valor) {
-                        resueltas.add(buscarRelacionada(campo, elemento, tipoElemento));
-                    }
-                    escribir(campo, entidad, resueltas);
-                }
-            }
-        }
-    }
-
-    /** Devuelve la entidad real para una referencia recibida como {@code {"id": n}}. */
-    private Object buscarRelacionada(Field campo, Object referencia, Class<?> tipo) {
-        if (entityManager.contains(referencia)) {
-            return referencia;
-        }
-        String nombreCampo = campo.getName().replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase();
-        Long id = ((Base) referencia).getId();
-        if (id == null) {
-            throw new DatosInvalidosException("Falta el id en el campo " + nombreCampo + ".");
-        }
-        Object encontrada = entityManager.find(tipo, id);
-        if (encontrada == null) {
-            throw new DatosInvalidosException("No existe el registro con id " + id + " indicado en el campo " + nombreCampo + ".");
-        }
-        return encontrada;
     }
 
     /**

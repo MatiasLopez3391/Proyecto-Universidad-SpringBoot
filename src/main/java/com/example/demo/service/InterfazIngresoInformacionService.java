@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.interfaz.InterfazIngresoInformacionEntrada;
+import com.example.demo.dto.interfaz.InterfazIngresoInformacionRespuesta;
 import com.example.demo.model.InterfazIngresoInformacion;
 
 /**
@@ -15,5 +17,6 @@ import com.example.demo.model.InterfazIngresoInformacion;
  * @see BaseService
  * @see InterfazIngresoInformacionServiceImpl
  */
-public interface InterfazIngresoInformacionService extends BaseService<InterfazIngresoInformacion, Long> {
+public interface InterfazIngresoInformacionService
+        extends BaseService<InterfazIngresoInformacionEntrada, InterfazIngresoInformacionRespuesta, Long> {
 }

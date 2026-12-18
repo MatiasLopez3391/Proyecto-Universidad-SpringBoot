@@ -1,8 +1,6 @@
 package com.example.demo.model;
 
 import jakarta.persistence.MappedSuperclass;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -25,9 +23,17 @@ import lombok.Setter;
 public abstract class Catalogo extends Base {
 
     /** Nombre del elemento del catálogo, único sin distinguir mayúsculas. */
-    @NotBlank(message = "es obligatorio")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String nombre;
+
+    /**
+     * Guarda el nombre sin espacios en los extremos, así " Medicina " y
+     * "Medicina" son el mismo nombre.
+     *
+     * @param nombre nombre recibido
+     */
+    public void setNombre(String nombre) {
+        this.nombre = nombre == null ? null : nombre.strip();
+    }
 
     @Override
     public String getEtiqueta() {

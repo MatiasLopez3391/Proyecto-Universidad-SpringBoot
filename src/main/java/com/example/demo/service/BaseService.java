@@ -1,83 +1,81 @@
 package com.example.demo.service;
 
-import com.example.demo.model.Base;
-import tools.jackson.databind.JsonNode;
+import com.example.demo.dto.Recurso;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import tools.jackson.databind.JsonNode;
+
 import java.io.Serializable;
 import java.util.List;
 
 /**
- * Contrato genérico de servicio para operaciones CRUD sobre cualquier entidad.
+ * Contrato genérico de servicio para operaciones CRUD sobre un recurso.
  *
- * <p>Define las seis operaciones fundamentales que todo servicio
- * del sistema debe implementar. {@link BaseServiceImpl} provee la
- * implementación por defecto; cada servicio concreto puede sobrescribir
- * métodos si necesita lógica de negocio adicional.</p>
+ * <p>Recibe y devuelve DTOs, nunca entidades: el formato de la API está en
+ * los records de cada recurso (paquete {@code dto}) y no depende de cómo se
+ * guardan los datos. {@link BaseServiceImpl} provee la implementación por
+ * defecto.</p>
  *
- * @param <E>  tipo de la entidad, debe extender {@link Base}
+ * @param <I>  DTO de entrada (lo que recibe un POST o un PATCH)
+ * @param <O>  DTO de respuesta (lo que devuelve la API)
  * @param <ID> tipo del identificador, generalmente {@code Long}
  *
  * @author Matías López
- * @version 1.0
+ * @version 2.0
  * @since 2026
  * @see BaseServiceImpl
  */
-public interface BaseService<E extends Base, ID extends Serializable> {
+public interface BaseService<I extends Record, O extends Recurso, ID extends Serializable> {
 
     /**
-     * Devuelve la lista completa de entidades sin paginar.
+     * Devuelve todos los registros, ordenados por id.
      *
-     * @return lista con todos los registros existentes
+     * @return lista de registros, vacía si no hay
      */
-    List<E> findAll();
+    List<O> findAll();
 
     /**
-     * Devuelve una página de entidades según los parámetros indicados.
+     * Devuelve una página de registros, ordenada por id salvo que se pida otro orden.
      *
-     * @param pageable parámetros de paginación y ordenamiento
-     * @return página de entidades
+     * @param pageable número de página, tamaño y orden
+     * @return la página pedida
      */
-    Page<E> findAll(Pageable pageable);
+    Page<O> findAll(Pageable pageable);
 
     /**
-     * Busca una entidad por su identificador único.
+     * Busca un registro por su identificador.
      *
-     * @param id identificador del registro buscado
-     * @return la entidad encontrada
-     * @throws com.example.demo.exception.RecursoNoEncontradoException si no existe
+     * @param id identificador del registro
+     * @return el registro encontrado
      */
-    E findById(ID id);
+    O findById(ID id);
 
     /**
-     * Persiste una entidad nueva en la base de datos.
+     * Crea un registro nuevo. Los campos que el JSON no trae toman el valor
+     * inicial del registro (por ejemplo, {@code 0} en un número).
      *
-     * @param entity entidad a guardar con sus campos completos
-     * @return la entidad guardada con su {@code id} generado
+     * @param cuerpo JSON con los datos del registro, con la forma del DTO de entrada
+     * @return el registro creado, con su id
      */
-    E save(E entity);
+    O save(JsonNode cuerpo);
 
     /**
-     * Actualiza un registro existente con los nuevos datos provistos.
+     * Modifica un registro existente con la semántica de JSON Merge Patch
+     * (RFC 7396): solo cambian los campos presentes en {@code cambios}; los
+     * que no vienen en el JSON, incluidas las relaciones, conservan su valor;
+     * un campo en {@code null} se borra (si es obligatorio, la validación lo
+     * rechaza). Las listas se reemplazan completas.
      *
-     * <p>Sigue la semántica de JSON Merge Patch (RFC 7396): solo se modifican
-     * los campos presentes en {@code cambios}; los que no vienen en el JSON,
-     * incluidas las relaciones, conservan su valor actual, y un campo en
-     * {@code null} se borra (si es obligatorio, la validación lo rechaza).
-     * Las listas se reemplazan completas. El {@code id} nunca se modifica.</p>
-     *
-     * @param id      identificador del registro a actualizar
+     * @param id      identificador del registro a modificar
      * @param cambios JSON con los campos a modificar
-     * @return la entidad actualizada
+     * @return el registro modificado
      */
-    E update(ID id, JsonNode cambios);
+    O update(ID id, JsonNode cambios);
 
     /**
-     * Elimina un registro por su identificador único.
+     * Elimina un registro.
      *
      * @param id identificador del registro a eliminar
-     * @throws com.example.demo.exception.RecursoNoEncontradoException si no existe
-     * @throws com.example.demo.exception.EntidadEnUsoException si tiene registros asociados
      */
     void delete(ID id);
 }

@@ -1,6 +1,9 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.carrera.CarreraEntrada;
+import com.example.demo.dto.carrera.CarreraRespuesta;
 import com.example.demo.model.Carrera;
+import com.example.demo.mapper.CarreraMapper;
 import com.example.demo.repository.CarreraRepository;
 import org.springframework.stereotype.Service;
 
@@ -13,14 +16,17 @@ import org.springframework.stereotype.Service;
  * @see CatalogoServiceImpl
  */
 @Service
-public class CarreraServiceImpl extends CatalogoServiceImpl<Carrera> implements CarreraService {
+public class CarreraServiceImpl
+        extends CatalogoServiceImpl<Carrera, CarreraEntrada, CarreraRespuesta>
+        implements CarreraService {
 
     /**
      * Constructor que inyecta el repositorio de {@link Carrera}.
      *
      * @param repository repositorio JPA del catálogo
+     * @param mapper     mapper de MapStruct del recurso
      */
-    public CarreraServiceImpl(CarreraRepository repository) {
-        super(repository);
+    public CarreraServiceImpl(CarreraRepository repository, CarreraMapper mapper) {
+        super(repository, mapper);
     }
 }

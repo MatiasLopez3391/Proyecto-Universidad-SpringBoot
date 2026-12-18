@@ -89,6 +89,22 @@ class ValidacionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    @DisplayName("Un campo desconocido responde 400 y nombra el campo, también dentro de una referencia")
+    void campoDesconocido() throws Exception {
+        // Lo detecta la lectura del DTO de entrada: en un alta y en una edición.
+        crear("/estudiantes", "{\"nombre\":\"A\",\"apellido\":\"B\",\"foo\":1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El campo 'foo' no existe."));
+        editar("/estudiantes/1", "{\"foo\":1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El campo 'foo' no existe."));
+        // En una referencia solo se aceptan id y etiqueta.
+        editar("/estudiantes/1", "{\"universidad\":{\"id\":2,\"cunaDelConocimiento\":\"X\"}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El campo 'cunaDelConocimiento' no existe."));
+    }
+
+    @Test
     @DisplayName("El estado de la ejecución no se edita directamente")
     void estadoDeLaEjecucion() throws Exception {
         // El estado solo cambia con las acciones (ver EjecucionEstadoTest).

@@ -1,7 +1,6 @@
 package com.example.demo.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
 import lombok.*;
 
 /**
@@ -27,28 +26,21 @@ public class Resultados extends Base {
      * Estado de implementación de la solución.
      * Ejemplo: {@code "Completa"}, {@code "Parcial - módulos completados"}.
      */
-    @NotBlank(message = "es obligatorio")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String implementacionFinalizada;
 
     /**
      * Puntuación que resume los efectos positivos y negativos observados.
      * Escala del 1 al 10.
      */
-    @Min(value = 1, message = "debe estar entre 1 y 10")
-    @Max(value = 10, message = "debe estar entre 1 y 10")
     private int efectosPositivosYNegativos;
 
     /**
      * Puntuación de satisfacción medida en distintos aspectos del proyecto.
      * Escala del 1 al 10.
      */
-    @Min(value = 1, message = "debe estar entre 1 y 10")
-    @Max(value = 10, message = "debe estar entre 1 y 10")
     private int medidasDeSatisfaccionDeDiferentesAspectos;
 
     /** Ejecución del proyecto de la que emergen estos resultados; obligatoria (participación total). */
-    @NotNull(message = "es obligatorio")
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ejecucion_id", nullable = false)
     private EjecucionDelProyecto ejecucion;

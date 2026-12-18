@@ -1,6 +1,6 @@
 package com.example.demo.controller;
 
-import com.example.demo.model.Base;
+import com.example.demo.dto.Recurso;
 import com.example.demo.service.BaseService;
 import tools.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
@@ -26,7 +26,8 @@ import java.net.URI;
  * propio origen y Vite reenvía esas llamadas al backend (ver
  * {@code frontend/vite.config.js}).</p>
  *
- * @param <E>  tipo de la entidad
+ * @param <I>  DTO de entrada del recurso
+ * @param <O>  DTO de respuesta del recurso
  * @param <ID> tipo del identificador
  * @param <S>  tipo del servicio asociado
  *
@@ -36,8 +37,8 @@ import java.net.URI;
  * @see BaseController
  * @see BaseService
  */
-public abstract class BaseControllerImpl<E extends Base, ID extends Serializable,
-        S extends BaseService<E, ID>> implements BaseController<E, ID> {
+public abstract class BaseControllerImpl<I extends Record, O extends Recurso, ID extends Serializable,
+        S extends BaseService<I, O, ID>> implements BaseController<ID> {
 
     /** Tipo de contenido de JSON Merge Patch (RFC 7396). */
     public static final String MERGE_PATCH_JSON = "application/merge-patch+json";
@@ -79,10 +80,10 @@ public abstract class BaseControllerImpl<E extends Base, ID extends Serializable
      * del registro nuevo), o 400 si los datos no son válidos.
      */
     @PostMapping("")
-    public ResponseEntity<?> save(@RequestBody E entity) {
-        E creado = servicio.save(entity);
+    public ResponseEntity<?> save(@RequestBody JsonNode cuerpo) {
+        O creado = servicio.save(cuerpo);
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(creado.getId()).toUri();
+                .path("/{id}").buildAndExpand(creado.id()).toUri();
         return ResponseEntity.created(ubicacion).body(creado);
     }
 

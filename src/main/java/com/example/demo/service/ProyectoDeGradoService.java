@@ -1,5 +1,7 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.proyecto.ProyectoDeGradoEntrada;
+import com.example.demo.dto.proyecto.ProyectoDeGradoRespuesta;
 import com.example.demo.model.ProyectoDeGrado;
 
 /**
@@ -15,5 +17,6 @@ import com.example.demo.model.ProyectoDeGrado;
  * @see BaseService
  * @see ProyectoDeGradoServiceImpl
  */
-public interface ProyectoDeGradoService extends BaseService<ProyectoDeGrado, Long> {
+public interface ProyectoDeGradoService
+        extends BaseService<ProyectoDeGradoEntrada, ProyectoDeGradoRespuesta, Long> {
 }

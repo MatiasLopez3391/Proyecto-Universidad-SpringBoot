@@ -1,8 +1,6 @@
 package com.example.demo.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.List;
 
@@ -14,13 +12,10 @@ import java.util.List;
  *
  * <p><b>Relaciones:</b></p>
  * <ul>
- *   <li>{@code OneToMany} con {@link PersonalDocente}.</li>
- *   <li>{@code OneToMany} con {@link Estudiante}.</li>
- *   <li>{@code ManyToMany} con {@link Carrera}.</li>
+ *   <li>{@code ManyToMany} con {@link PersonalDocente} (lado inverso).</li>
+ *   <li>{@code OneToMany} con {@link Estudiante} y {@link RecoleccionDeInformacion}.</li>
+ *   <li>{@code ManyToMany} con {@link Carrera} y {@link Region}.</li>
  * </ul>
- *
- * <p>Las listas llevan {@code @JsonIgnore} para evitar recursión
- * infinita en la serialización JSON.</p>
  *
  * @author Matías López
  * @version 1.0
@@ -31,8 +26,6 @@ import java.util.List;
 public class Universidad extends Base {
 
     /** Nombre histórico o fundacional de la institución. */
-    @NotBlank(message = "es obligatorio")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String cunaDelConocimiento;
 
     /** Carreras que ofrece la universidad (catálogo compartido). */
@@ -50,13 +43,11 @@ public class Universidad extends Base {
     /** Docentes que pertenecen a esta universidad. */
     @BloqueaEliminacion(singular = "docente", plural = "docentes")
     @ManyToMany(mappedBy = "universidades", fetch = FetchType.LAZY)
-    @JsonIgnore
     private List<PersonalDocente> listaDocentes;
 
     /** Estudiantes matriculados en esta universidad. */
     @BloqueaEliminacion(singular = "estudiante", plural = "estudiantes")
     @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
-    @JsonIgnore
     private List<Estudiante> listaEstudiantes;
 
     /** Regiones con las que interactúa la universidad. */
@@ -71,7 +62,6 @@ public class Universidad extends Base {
     /** Recolecciones de información que hizo la universidad. */
     @BloqueaEliminacion(singular = "recolección de información", plural = "recolecciones de información")
     @OneToMany(mappedBy = "universidad", fetch = FetchType.LAZY)
-    @JsonIgnore
     private List<RecoleccionDeInformacion> recolecciones;
 
     @Override

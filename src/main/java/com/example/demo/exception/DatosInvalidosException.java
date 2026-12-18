@@ -30,11 +30,6 @@ public class DatosInvalidosException extends RuntimeException {
      * @return la excepción con un mensaje legible
      */
     public static DatosInvalidosException desdeJson(JacksonException error) {
-        // Una regla del modelo que se rompió mientras Jackson leía el JSON (por ejemplo,
-        // cambiar el estado de una ejecución) ya trae su propio mensaje.
-        if (error.getCause() instanceof DatosInvalidosException propia) {
-            return propia;
-        }
         if (error instanceof UnrecognizedPropertyException campo) {
             return new DatosInvalidosException("El campo '" + campo.getPropertyName() + "' no existe.");
         }

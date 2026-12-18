@@ -1,11 +1,7 @@
 package com.example.demo.model;
 
-import com.example.demo.exception.DatosInvalidosException;
 import com.example.demo.exception.TransicionDeEstadoException;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.annotation.JsonSetter;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
 import lombok.*;
 import java.util.Arrays;
 import java.util.List;
@@ -38,20 +34,18 @@ public class EjecucionDelProyecto extends Base {
      * de la constante, por ejemplo {@code "EN_CURSO"}.
      *
      * <p>Toda ejecución empieza pendiente, y el estado solo cambia con las
-     * acciones ({@link #comenzarDesarrolloDelProyecto()}, etc.). Ver
-     * {@link #rechazarCambioDeEstado(EstadoEjecucion)}.</p>
+     * acciones ({@link #comenzarDesarrolloDelProyecto()}, etc.): no tiene
+     * setter, y la API rechaza un estado distinto del actual (ver
+     * {@code EjecucionDelProyectoServiceImpl}).</p>
      */
-    @NotNull(message = "es obligatorio")
     @Enumerated(EnumType.STRING)
     @Setter(AccessLevel.NONE)
     private EstadoEjecucion estado = EstadoEjecucion.PENDIENTE;
 
     /** Cantidad de recursos disponibles para la ejecución. */
-    @Min(value = 0, message = "no pueden ser negativos")
     private int recursosDisponibles;
 
     /** Proyecto de grado al que pertenece esta ejecución; obligatorio (participación total). */
-    @NotNull(message = "es obligatorio")
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "proyecto_de_grado_id", nullable = false)
     private ProyectoDeGrado proyectoDeGrado;
@@ -67,28 +61,8 @@ public class EjecucionDelProyecto extends Base {
 
     /** Resultados generados al avanzar o finalizar la ejecución. */
     @Composicion("resultado")
-    // Lado inverso: se modifica desde la otra entidad.
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @OneToOne(mappedBy = "ejecucion", cascade = CascadeType.REMOVE)
     private Resultados resultados;
-
-    /**
-     * Jackson lo usa cuando el JSON de un alta o una edición trae {@code "estado"}.
-     *
-     * <p>El estado solo cambia con las acciones, así que un valor distinto del
-     * actual se rechaza con un mensaje que lo explica. El mismo valor se
-     * acepta: así se puede reenviar un registro tal como lo devolvió la API.</p>
-     *
-     * @param recibido estado que vino en el JSON
-     * @throws DatosInvalidosException si es distinto del estado actual (400)
-     */
-    @JsonSetter("estado")
-    private void rechazarCambioDeEstado(EstadoEjecucion recibido) {
-        if (recibido != estado) {
-            throw new DatosInvalidosException("El estado no se edita directamente: "
-                    + "usa las acciones comenzar, pausar, reanudar, finalizar o cancelar.");
-        }
-    }
 
     /** Pasa de Pendiente a En curso. */
     public void comenzarDesarrolloDelProyecto() {
@@ -121,7 +95,6 @@ public class EjecucionDelProyecto extends Base {
      *
      * @return por ejemplo {@code [PAUSAR, FINALIZAR, CANCELAR]} para una ejecución en curso
      */
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     public List<AccionEjecucion> getAccionesDisponibles() {
         return Arrays.stream(AccionEjecucion.values())
                 .filter(accion -> accion.sePuedeAplicarDesde(estado))

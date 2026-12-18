@@ -1,6 +1,5 @@
 package com.example.demo.controller;
 
-import com.example.demo.model.Base;
 import tools.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +14,6 @@ import java.io.Serializable;
  * del sistema debe exponer. {@link BaseControllerImpl} provee la
  * implementación por defecto para todos ellos.</p>
  *
- * @param <E>  tipo de la entidad, debe extender {@link Base}
  * @param <ID> tipo del identificador, generalmente {@code Long}
  *
  * @author Matías López
@@ -23,7 +21,7 @@ import java.io.Serializable;
  * @since 2026
  * @see BaseControllerImpl
  */
-public interface BaseController<E extends Base, ID extends Serializable> {
+public interface BaseController<ID extends Serializable> {
 
     /**
      * Lista todas las entidades sin paginar.
@@ -55,10 +53,10 @@ public interface BaseController<E extends Base, ID extends Serializable> {
      * Crea una nueva entidad.
      * Mapeado a {@code POST /api/v1/{recurso}}.
      *
-     * @param entity datos de la entidad a crear
-     * @return 201 Created con la entidad guardada, o 400 si los datos no son válidos
+     * @param cuerpo JSON con los datos del registro a crear
+     * @return 201 Created con el registro guardado, o 400 si los datos no son válidos
      */
-    ResponseEntity<?> save(@RequestBody E entity);
+    ResponseEntity<?> save(@RequestBody JsonNode cuerpo);
 
     /**
      * Modifica los campos enviados de una entidad existente (JSON Merge Patch, RFC 7396).

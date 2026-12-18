@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.recopilacion.RecopilacionEntrada;
+import com.example.demo.dto.recopilacion.RecopilacionRespuesta;
 import com.example.demo.model.Recopilacion;
 import com.example.demo.service.RecopilacionService;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +29,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(path = "api/v1/recopilaciones")
 public class RecopilacionController
-        extends BaseControllerImpl<Recopilacion, Long, RecopilacionService> {
+        extends BaseControllerImpl<RecopilacionEntrada, RecopilacionRespuesta,
+                Long, RecopilacionService> {
 
     /**
      * Constructor que inyecta el servicio de {@link Recopilacion}.

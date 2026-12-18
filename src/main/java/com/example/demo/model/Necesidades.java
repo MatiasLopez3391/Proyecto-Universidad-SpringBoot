@@ -1,7 +1,6 @@
 package com.example.demo.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
 import lombok.*;
 
 import java.util.List;
@@ -29,8 +28,6 @@ import java.util.List;
 public class Necesidades extends Base {
 
     /** Descripción de la necesidad identificada. */
-    @NotBlank(message = "es obligatorio")
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String definir;
 
     /** Región en la que se manifiesta esta necesidad. */
