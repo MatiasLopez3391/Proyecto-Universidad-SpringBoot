@@ -22,8 +22,13 @@ function BotonIcono({ titulo, icono: Icono, peligro = false, onClick }) {
 const soloLoQueCambio = (actual, antes) => Object.fromEntries(
   Object.entries(actual).filter(([campo, valor]) => JSON.stringify(valor) !== JSON.stringify(antes[campo])));
 
+// Filas por página de la tabla.
+const TAMANIO_DE_PAGINA = 20;
+
 export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   const [items, setItems]     = useState([]);
+  const [pagina, setPagina]   = useState({ number: 0, totalPages: 0, totalElements: 0 });
+  const [todos, setTodos]     = useState([]);   // todos los registros, para las relaciones uno a uno
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState(null);
   const [showForm, setShowForm]   = useState(false);
@@ -47,11 +52,15 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
     return init;
   };
 
-  const load = async () => {
+  // Carga una página de la tabla (por defecto, la actual). Si quedó vacía, por ejemplo
+  // al borrar el único registro de la última página, vuelve a la anterior.
+  const load = async (numero = pagina.number) => {
     setLoading(true); setError(null);
     try {
-      const res = await service.getAll();
-      setItems(Array.isArray(res.data) ? res.data : res.data.content ?? []);
+      const res = await service.getPage(numero, TAMANIO_DE_PAGINA);
+      if (res.data.content.length === 0 && numero > 0) return load(numero - 1);
+      setItems(res.data.content);
+      setPagina(res.data.page);
     } catch {
       setError('No se pudieron cargar los datos del servidor.');
     } finally {
@@ -71,13 +80,21 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
     setOpciones(resultado);
   };
 
-  useEffect(() => { load(); cargarOpciones(); }, []);
+  useEffect(() => { load(0); cargarOpciones(); }, []);
+
+  // Las relaciones uno a uno necesitan saber qué opción ya usa otro registro, aunque esté
+  // en otra página: al abrir el formulario se piden todos los registros.
+  const hayUnicos = fields.some(f => f.unico);
+  const cargarTodos = async () => {
+    if (!hayUnicos) return;
+    try { setTodos((await service.getAll()).data); } catch { setTodos([]); }
+  };
 
   // En una relación uno a uno (campo con "unico"), cada opción puede pertenecer a un solo
   // registro. Devuelve el otro registro que ya la tiene, o undefined si está libre.
   // El backend hace el mismo control; esto solo evita elegir una opción que va a fallar.
   const ocupadaPor = (f, id) => f.unico
-    ? items.find(item => item.id !== editing?.id && item[f.name]?.id === id)
+    ? todos.find(item => item.id !== editing?.id && item[f.name]?.id === id)
     : undefined;
 
   // Valor de una celda: las relaciones llegan como {id, etiqueta}.
@@ -123,8 +140,11 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
     return payload;
   };
 
-  const openCreate = () => { setEditing(null); setFormData(initForm()); setErrorForm(null); setShowForm(true); };
+  const openCreate = () => {
+    setEditing(null); setFormData(initForm()); setErrorForm(null); cargarTodos(); setShowForm(true);
+  };
   const openEdit   = (item) => {
+    cargarTodos();
     setEditing(item);
     const data = {};
     editables.forEach(f => {
@@ -157,9 +177,12 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
         // PATCH: solo viajan los campos que el usuario cambió.
         const cambios = soloLoQueCambio(armarPayload(), armarPayload(inicial));
         if (Object.keys(cambios).length > 0) await service.update(editing.id, cambios);
+        setShowForm(false); load();
+      } else {
+        // Un registro nuevo tiene el id más alto: queda en la última página.
+        await service.create(armarPayload());
+        setShowForm(false); load(Math.floor(pagina.totalElements / TAMANIO_DE_PAGINA));
       }
-      else await service.create(armarPayload());
-      setShowForm(false); load();
     } catch (e) { setErrorForm(mensajeDeError(e, 'Error al guardar. Verificá los datos ingresados.')); }
   };
 
@@ -182,6 +205,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
         {loading ? (
             <div className="loading">Cargando datos…</div>
         ) : (
+            <>
             <div className="table-wrap">
               <table>
                 <thead>
@@ -217,6 +241,16 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
                 </tbody>
               </table>
             </div>
+              {pagina.totalPages > 1 && (
+                  <div className="paginacion">
+                    <button className="btn btn-pagina" disabled={pagina.number === 0}
+                            onClick={() => load(pagina.number - 1)}>← Anterior</button>
+                    <span>Página {pagina.number + 1} de {pagina.totalPages} · {pagina.totalElements} registros</span>
+                    <button className="btn btn-pagina" disabled={pagina.number + 1 >= pagina.totalPages}
+                            onClick={() => load(pagina.number + 1)}>Siguiente →</button>
+                  </div>
+              )}
+            </>
         )}
 
         {showForm && (
