@@ -23,19 +23,18 @@ class EliminacionTest extends PruebaDeIntegracion {
     }
 
     @Test
-    @DisplayName("Se revisan los estudiantes de la ejecución que se borraría en cascada")
-    void proyectoConEstudiantesEnSuEjecucion() throws Exception {
+    @DisplayName("No se puede borrar un proyecto con estudiantes")
+    void proyectoConEstudiantes() throws Exception {
         borrar("/proyectos-de-grado/1")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString(
-                        "2 estudiantes en su ejecución del proyecto")));
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 estudiantes")));
     }
 
     @Test
     @DisplayName("Borrar un proyecto sin asociados borra su ejecución y sus resultados (composición)")
     void composicionSeBorraConSuTodo() throws Exception {
         for (int estudiante : new int[]{5, 6}) {
-            editar("/estudiantes/" + estudiante, "{\"proyectoDeGrado\":{\"id\":2},\"ejecucion\":{\"id\":2}}")
+            editar("/estudiantes/" + estudiante, "{\"proyectoDeGrado\":{\"id\":2}}")
                     .andExpect(status().isOk());
         }
 
@@ -49,17 +48,17 @@ class EliminacionTest extends PruebaDeIntegracion {
     }
 
     @Test
-    @DisplayName("Borrar una ejecución sin estudiantes borra sus resultados y deja su proyecto")
+    @DisplayName("Borrar una ejecución borra sus resultados y deja su proyecto y sus estudiantes")
     void borrarEjecucionDirectamente() throws Exception {
-        for (int estudiante : new int[]{5, 6}) {
-            editar("/estudiantes/" + estudiante, "{\"ejecucion\":{\"id\":2}}").andExpect(status().isOk());
-        }
-
+        // Los estudiantes 5 y 6 son del proyecto 3: no bloquean, porque la ejecución no es suya.
         borrar("/ejecuciones/3").andExpect(status().isNoContent());
 
         obtener("/ejecuciones/3").andExpect(status().isNotFound());
         obtener("/resultados/3").andExpect(status().isNotFound());   // composición: se borra con la ejecución
         obtener("/proyectos-de-grado/3").andExpect(status().isOk()); // el proyecto queda, ahora sin ejecución
+        obtener("/estudiantes/5").andExpect(status().isOk())
+                .andExpect(jsonPath("$.proyectoDeGrado.id").value(3))
+                .andExpect(jsonPath("$.ejecucion").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test

@@ -16,6 +16,7 @@ import java.util.List;
  * <ul>
  *   <li>{@code OneToMany} con {@link PersonalDocente}.</li>
  *   <li>{@code OneToMany} con {@link Estudiante}.</li>
+ *   <li>{@code ManyToMany} con {@link Carrera}.</li>
  * </ul>
  *
  * <p>Las listas llevan {@code @JsonIgnore} para evitar recursión
@@ -34,9 +35,14 @@ public class Universidad extends Base {
     @Size(max = 255, message = "admite como máximo 255 caracteres")
     private String cunaDelConocimiento;
 
-    /** Carreras que ofrece la universidad, separadas por coma. */
-    @Size(max = 255, message = "admite como máximo 255 caracteres")
-    private String diferentesCarreras;
+    /** Carreras que ofrece la universidad (catálogo compartido). */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "universidad_carrera",
+        joinColumns = @JoinColumn(name = "universidad_id"),
+        inverseJoinColumns = @JoinColumn(name = "carrera_id")
+    )
+    private List<Carrera> carreras;
 
     /** {@code true} si la universidad es de gestión pública; {@code false} si es privada. */
     private boolean esPublica;

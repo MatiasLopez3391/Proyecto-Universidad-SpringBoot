@@ -35,6 +35,8 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
 
   // Campos que apuntan a otra entidad (se eligen con un desplegable).
   const relaciones = fields.filter(f => f.relacion);
+  // Las relaciones de solo lectura se muestran en la tabla, pero no se cargan ni se envían.
+  const relacionesEditables = relaciones.filter(f => !f.soloLectura);
   // Campos que se muestran en la tabla pero no se editan en el formulario (por ejemplo,
   // el estado de una ejecución, que solo cambia con acciones).
   const editables = fields.filter(f => !f.soloLectura);
@@ -60,7 +62,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
   // Carga las opciones de cada desplegable: lista de {id, etiqueta}.
   const cargarOpciones = async () => {
     const resultado = {};
-    await Promise.all(relaciones.map(async f => {
+    await Promise.all(relacionesEditables.map(async f => {
       try {
         const res = await f.relacion.getAll();
         resultado[f.name] = res.data.map(r => ({ id: r.id, etiqueta: r.etiqueta }));
@@ -112,7 +114,7 @@ export default function GenericCRUD({ title, service, fields, acciones = [] }) {
     const payload = { ...datos };
     // Un desplegable sin elegir viaja como null, para que el backend responda "es obligatorio".
     fields.filter(f => f.opciones).forEach(f => { if (payload[f.name] === '') payload[f.name] = null; });
-    relaciones.forEach(f => {
+    relacionesEditables.forEach(f => {
       const valor = datos[f.name];
       payload[f.name] = f.multiple
         ? valor.map(id => ({ id: Number(id) }))

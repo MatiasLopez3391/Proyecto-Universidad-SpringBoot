@@ -28,3 +28,5 @@ export const resultadosService         = createService('resultados');
 export const recoleccionService        = createService('recolecciones');
 export const recopilacionService       = createService('recopilaciones');
 export const interfazService           = createService('interfaces-ingreso');
+export const carreraService            = createService('carreras');
+export const conocimientoService       = createService('conocimientos');
