@@ -1,5 +1,6 @@
 package com.example.demo.dto.recopilacion;
 
+import com.example.demo.dto.IdRef;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.Size;
  *
  * @param datosMayorFavorabilidad Datos de mayor favorabilidad.
  * @param datosMayorUrgencia Datos de mayor urgencia.
+ * @param recoleccion Recolección que resume (una recolección tiene una sola recopilación).
  *
  * @author Matías López
  * @since 2026
@@ -25,6 +27,7 @@ public record RecopilacionEntrada(
         String datosMayorFavorabilidad,
         @NotBlank(message = "es obligatorio")
         @Size(max = 255, message = "admite como máximo 255 caracteres")
-        String datosMayorUrgencia
+        String datosMayorUrgencia,
+        IdRef recoleccion
 ) {
 }

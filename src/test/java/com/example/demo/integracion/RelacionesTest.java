@@ -58,4 +58,26 @@ class RelacionesTest extends PruebaDeIntegracion {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("2 universidades")));
     }
+
+    @Test
+    @DisplayName("La recopilación y la interfaz de ingreso muestran y cambian su recolección")
+    void recopilacionEInterfazConSuRecoleccion() throws Exception {
+        // Antes del PR 18 la relación estaba oculta en la API: no se veía ni se podía cambiar.
+        obtener("/recopilaciones/1").andExpect(jsonPath("$.recoleccion.id").value(1));
+        obtener("/interfaces-ingreso/2").andExpect(jsonPath("$.recoleccion.id").value(2));
+
+        long nueva = json.readTree(crear("/recolecciones", "{\"datosDeLosAfectados\":\"Nueva\"}")
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        editar("/recopilaciones/1", "{\"recoleccion\":{\"id\":" + nueva + "}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recoleccion.id").value(nueva));
+        // Uno a uno: la recolección 2 ya tiene su recopilación.
+        editar("/recopilaciones/1", "{\"recoleccion\":{\"id\":2}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.recoleccion").exists());
+        editar("/interfaces-ingreso/1", "{\"recoleccion\":{\"id\":" + nueva + "}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.recoleccion.id").value(nueva));
+    }
 }

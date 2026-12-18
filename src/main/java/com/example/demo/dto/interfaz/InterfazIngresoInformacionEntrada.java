@@ -1,5 +1,6 @@
 package com.example.demo.dto.interfaz;
 
+import com.example.demo.dto.IdRef;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.Size;
  * @param comentariosAbiertosEnLinea Comentarios abiertos en línea.
  * @param formularioEnLinea Formulario en línea.
  * @param plataformaDeSoftware Plataforma de software.
+ * @param recoleccion Recolección en la que se usa (una recolección tiene una sola interfaz).
  *
  * @author Matías López
  * @since 2026
@@ -28,6 +30,7 @@ public record InterfazIngresoInformacionEntrada(
         String formularioEnLinea,
         @NotBlank(message = "es obligatorio")
         @Size(max = 255, message = "admite como máximo 255 caracteres")
-        String plataformaDeSoftware
+        String plataformaDeSoftware,
+        IdRef recoleccion
 ) {
 }
