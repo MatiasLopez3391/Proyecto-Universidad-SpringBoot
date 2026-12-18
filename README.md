@@ -54,6 +54,9 @@ universidad-springboot/
 │   └── db/
 │       ├── migration/                  # Esquema versionado (V1__esquema_inicial.sql)
 │       └── datos-ejemplo/              # Datos de prueba (V2__datos_de_ejemplo.sql)
+├── docs/                               # Modelo de datos
+│   ├── modelo-er/                      # Modelo entidad-relación: 4 vistas en SVG y su notación
+│   └── modelo-logico.md                # Tablas, restricciones y normalización hasta 4FN
 ├── docker-compose.yml                  # PostgreSQL para desarrollo local
 └── frontend/                           # Aplicación React (Vite)
     ├── index.html
@@ -283,7 +286,18 @@ Un listado no hace más consultas porque tenga más filas:
 Medido con los datos de ejemplo, cargar las 15 pantallas pasó de 91 consultas a 34. `ConsultasTest` lo verifica en cada build. La tabla del frontend pide los registros de a 20 (`/page`).
 
 ### Modelo normalizado y reglas en la base
-El modelo está en cuarta forma normal (migración V6): ninguna columna guarda listas (las carreras y los conocimientos son catálogos), ningún dato se repite (la ejecución de un estudiante se obtiene de su proyecto) y cada relación de muchos a muchos tiene su propia tabla. Las reglas que la aplicación valida (campos obligatorios, rangos, nombres únicos) también están en la base como `NOT NULL`, `CHECK` e índices únicos, así que un `INSERT` directo tampoco puede saltearlas. Si la migración encuentra datos que no puede convertir sin perder información, se detiene y explica qué corregir.
+El modelo está en cuarta forma normal (migración V6): ninguna columna guarda listas (las carreras y los conocimientos son catálogos), ningún dato se repite (la ejecución de un estudiante se obtiene de su proyecto) y cada relación de muchos a muchos tiene su propia tabla. Las reglas que la aplicación valida (campos obligatorios, rangos, nombres únicos) también están en la base como `NOT NULL`, `CHECK` e índices únicos, así que un `INSERT` directo tampoco puede saltearlas. Si la migración encuentra datos que no puede convertir sin perder información, se detiene y explica qué corregir. El análisis forma normal por forma normal está en [Modelo lógico y normalización](docs/modelo-logico.md).
+
+---
+
+## Modelo de datos
+
+La base se diseñó en dos pasos, cada uno documentado en `docs/`:
+
+- **[Modelo entidad-relación](docs/modelo-er/README.md):** 15 entidades y 20 relaciones en la notación de Elmasri y Navathe, divididas en cuatro vistas, con las decisiones de modelado y cómo cada relación se convierte en tablas.
+- **[Modelo lógico y normalización](docs/modelo-logico.md):** las 23 tablas con sus claves, restricciones e índices, y por qué el esquema cumple hasta la cuarta forma normal.
+
+![Vista 1 del modelo entidad-relación: de la solución a los resultados](docs/modelo-er/vista-1-trabajo-academico.svg)
 
 ---
 
