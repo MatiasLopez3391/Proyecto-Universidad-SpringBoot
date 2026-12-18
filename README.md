@@ -10,10 +10,10 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Java 21 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 · MapStruct 1.6 |
+| Backend | Java 21 · Spring Boot 4.2 · Hibernate 7 · Spring Data JPA · Jackson 3 · MapStruct 1.6 · Spring Security 7 |
 | Base de datos | PostgreSQL 16 (Docker) · Flyway |
 | Build | Gradle 9.9 |
-| Frontend | React 19 · Vite 8 · Axios |
+| Frontend | React 19 · Vite 8 · Axios · Firebase Authentication (inicio de sesión con Google) |
 | Estilos | CSS Variables · Google Fonts (Cormorant Garamond + Jost) |
 | IDE | IntelliJ IDEA 2026.1.1 |
 
@@ -25,6 +25,7 @@ Sistema de gestión académica universitaria desarrollado como proyecto integrad
 universidad-springboot/
 ├── src/main/java/com/example/demo/
 │   ├── UniversidadApplication.java     # Punto de entrada Spring Boot
+│   ├── config/                         # Seguridad: validación de los tokens de Firebase y permisos
 │   ├── dto/                            # Formato de la API: un record de entrada y uno de respuesta por recurso
 │   ├── mapper/                         # Conversiones entidad ↔ DTO (MapStruct, generadas al compilar)
 │   ├── exception/                      # Excepciones propias (EntidadEnUsoException)
@@ -63,11 +64,15 @@ universidad-springboot/
     └── src/
         ├── main.jsx
         ├── App.jsx                     # Shell principal + estilos globales
+        ├── firebase.js                 # Conexión con Firebase (datos en .env.local)
+        ├── auth/
+        │   └── SesionContext.jsx       # Estado de la sesión: usuario, permisos, iniciar y cerrar
         ├── components/
         │   ├── Landing.jsx             # Pantalla inicial con frases filosóficas
+        │   ├── Login.jsx               # Botón "Continuar con Google"
         │   └── GenericCRUD.jsx         # Componente CRUD reutilizable
         └── services/
-            └── api.js                  # Servicios Axios por entidad
+            └── api.js                  # Servicios Axios por entidad; agrega el token a cada pedido
 ```
 
 ---
@@ -90,11 +95,36 @@ docker compose up -d
 
 Levanta PostgreSQL 16 en `localhost:5432` (base, usuario y contraseña: `universidad`). Los datos se guardan en un volumen de Docker y se conservan al reiniciar. Para empezar desde cero: `docker compose down -v`.
 
+### Inicio de sesión con Google (Firebase)
+
+Para usar la aplicación hay que iniciar sesión con una cuenta de Google. El inicio de sesión lo maneja [Firebase Authentication](https://firebase.google.com/docs/auth), así que hace falta un proyecto de Firebase (es gratis y se crea una sola vez):
+
+1. En la [consola de Firebase](https://console.firebase.google.com/), crear un proyecto. Google Analytics no hace falta.
+2. **Authentication → Método de acceso:** activar **Google** y elegir un correo de asistencia.
+3. **Authentication → Configuración → Dominios autorizados:** `localhost` ya está. Si se publica el frontend, agregar su dominio.
+4. **Configuración del proyecto → Tus apps:** agregar una **app web** (sin Hosting). Firebase muestra un bloque `firebaseConfig`; esos valores van en `frontend/.env.local` (ver [Frontend](#frontend)).
+5. Anotar el **id del proyecto** (está en la misma página) para el backend.
+
 ### Backend
 
+El backend necesita dos variables de entorno:
+
+| Variable | Valor |
+|---|---|
+| `FIREBASE_PROJECT_ID` | El id del proyecto de Firebase. Sin ella, la aplicación no arranca y lo explica en el log. |
+| `APP_ADMINS` | Los correos que pueden crear, editar y borrar, separados por comas. El resto de las cuentas solo puede leer. |
+
 ```bash
-./gradlew bootRun
+# Linux o macOS
+FIREBASE_PROJECT_ID=mi-proyecto APP_ADMINS=yo@gmail.com ./gradlew bootRun
 ```
+
+```powershell
+# Windows (PowerShell)
+$env:FIREBASE_PROJECT_ID="mi-proyecto"; $env:APP_ADMINS="yo@gmail.com"; ./gradlew bootRun
+```
+
+En IntelliJ IDEA, las mismas variables van en la configuración de ejecución (*Edit Configurations → Environment variables*).
 
 Al arrancar, Flyway crea las tablas y carga los datos de ejemplo. El servidor queda disponible en `http://localhost:8080`.
 
@@ -110,13 +140,17 @@ PostgreSQL registra toda consulta que tarde más de 200 ms: `docker compose logs
 
 ### Frontend
 
+Primero, los datos del proyecto de Firebase: copiar `frontend/.env.example` a `frontend/.env.local` y completarlo con los valores de `firebaseConfig` (paso 4 de arriba). `.env.local` no se sube al repositorio.
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-La aplicación React queda disponible en `http://localhost:3000`.
+La aplicación React queda disponible en `http://localhost:3000`. Sin sesión solo se ve la pantalla de inicio, con el botón **Continuar con Google**. Una cuenta que está en `APP_ADMINS` ve los botones para crear, editar y borrar; las demás solo pueden consultar.
+
+Si después de elegir la cuenta aparece *"La sesión venció o no es válida"*, revisar que `FIREBASE_PROJECT_ID` del backend sea el mismo proyecto que `VITE_FIREBASE_PROJECT_ID` del frontend.
 
 ### Tests
 
@@ -124,12 +158,13 @@ La aplicación React queda disponible en `http://localhost:3000`.
 ./gradlew test
 ```
 
-No hace falta Docker ni tener la base levantada: las pruebas de integración usan un PostgreSQL 16 embebido, con las mismas migraciones de Flyway y los datos de ejemplo. La base vuelve a su estado inicial después de cada prueba.
+No hace falta Docker, tener la base levantada ni un proyecto de Firebase: los tokens de las pruebas se simulan y ninguna llama a Google. Las pruebas de integración usan un PostgreSQL 16 embebido, con las mismas migraciones de Flyway y los datos de ejemplo. La base vuelve a su estado inicial después de cada prueba.
 
 | Tipo | Clases | Qué verifica |
 |---|---|---|
 | Capa web | `ManejadorDeErroresTest` | Códigos HTTP y formato RFC 9457 de cada error, con el servicio simulado |
-| Unitarias | `MergePatchTest`, `DatosInvalidosExceptionTest` | Los ejemplos del RFC 7396 y la traducción de los errores de lectura del JSON |
+| Unitarias | `MergePatchTest`, `DatosInvalidosExceptionTest`, `ValidacionDeTokensTest` | Los ejemplos del RFC 7396, la traducción de los errores de lectura del JSON y qué tokens se aceptan (emisor, audiencia, vencimiento, correo verificado, proveedor Google) y quién es administrador |
+| Seguridad | `SeguridadTest`, `SeguridadSinGoogleTest` | Sin sesión 401, sin permiso 403, quién puede leer y escribir, `GET /sesion`, y 503 si no se pueden verificar los tokens |
 | Integración | `EdicionTest`, `EliminacionTest`, `ValidacionTest`, `SerializacionTest`, `EjecucionEstadoTest`, `RelacionesTest`, `NormalizacionTest`, `ModeloTest` | La aplicación completa contra PostgreSQL: relaciones, borrado seguro, composiciones, validaciones, estados, modelo normalizado y formato de las respuestas |
 | Rendimiento | `ConsultasTest` | Que ningún listado haga más consultas al crecer las filas (problema N+1) y que todas las claves foráneas tengan índice |
 
@@ -138,6 +173,14 @@ GitHub Actions ejecuta los tests y compila el frontend en cada `push` (ver `.git
 ---
 
 ## API REST — Endpoints disponibles
+
+Cada pedido necesita el ID token de Firebase de la cuenta que inició sesión, en la cabecera `Authorization: Bearer <token>` (el frontend lo agrega solo):
+
+- `GET`: cualquier cuenta de Google con sesión.
+- `POST`, `PATCH` y `DELETE`: solo las cuentas de `APP_ADMINS`.
+- `GET /api/v1/sesion` devuelve quién hizo el pedido: `{"correo": "...", "nombre": "...", "administrador": true}`.
+
+Para probar la API con `curl`, se puede copiar el token de la cabecera `Authorization` de cualquier pedido a `/api` en las herramientas de desarrollo del navegador (pestaña *Network*). Dura una hora.
 
 Todos los recursos siguen el mismo patrón bajo `/api/v1/`:
 
@@ -161,6 +204,7 @@ Las ediciones usan `PATCH` con la semántica de [JSON Merge Patch (RFC 7396)](ht
 
 ```bash
 curl -X PATCH http://localhost:8080/api/v1/proyectos-de-grado/1 \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/merge-patch+json' \
   -d '{"viabilidad": 8, "soluciones": null}'
 ```
@@ -192,11 +236,14 @@ Si un campo no cumple las validaciones (obligatorio, largo máximo, rango), la r
 | Código | Cuándo |
 |---|---|
 | 400 | Datos inválidos: JSON mal formado, campo inexistente, relación con un id que no existe o un campo que no cumple las validaciones |
+| 401 | No hay sesión, o el token venció o no es válido; la cabecera `WWW-Authenticate: Bearer` lo indica |
+| 403 | Hay sesión, pero la cuenta no es administradora (para crear, editar o borrar) |
 | 404 | El registro o la ruta no existen |
 | 405 | Método HTTP no permitido en esa ruta (por ejemplo, `PUT`); la cabecera `Allow` indica los permitidos |
 | 415 | Tipo de contenido no soportado (por ejemplo, `text/plain` en un `POST` o un `PATCH`) |
 | 409 | No se puede eliminar porque tiene registros asociados, o el estado de la ejecución no permite la acción |
 | 500 | Error inesperado (el detalle queda en el log del servidor) |
+| 503 | No se pudo verificar el token, por ejemplo porque no se pudieron obtener las claves de Google |
 
 ### Recursos disponibles
 
@@ -287,6 +334,9 @@ Medido con los datos de ejemplo, cargar las 15 pantallas pasó de 91 consultas a
 
 ### Modelo normalizado y reglas en la base
 El modelo está en cuarta forma normal (migración V6): ninguna columna guarda listas (las carreras y los conocimientos son catálogos), ningún dato se repite (la ejecución de un estudiante se obtiene de su proyecto) y cada relación de muchos a muchos tiene su propia tabla. Las reglas que la aplicación valida (campos obligatorios, rangos, nombres únicos) también están en la base como `NOT NULL`, `CHECK` e índices únicos, así que un `INSERT` directo tampoco puede saltearlas. Si la migración encuentra datos que no puede convertir sin perder información, se detiene y explica qué corregir. El análisis forma normal por forma normal está en [Modelo lógico y normalización](docs/modelo-logico.md).
+
+### Inicio de sesión con Google, sin credenciales en el servidor
+El frontend inicia sesión con Firebase Authentication y envía el ID token de Firebase en cada pedido. El backend lo valida por su cuenta, sin llamar a Firebase en cada pedido: comprueba la firma con las claves públicas de Google (que descarga una vez y guarda en memoria), el emisor, la audiencia (el id del proyecto) y el vencimiento, y además exige un correo verificado y una sesión iniciada con Google. Para eso alcanza el *resource server* de Spring Security: no hace falta el SDK de administración de Firebase ni guardar una cuenta de servicio. No hay sesión de servidor ni cookies, así que tampoco aplica CSRF. Los permisos se deciden por correo (`APP_ADMINS`); ocultar los botones en el frontend es solo comodidad, porque el backend vuelve a comprobarlo en cada pedido.
 
 ---
 
