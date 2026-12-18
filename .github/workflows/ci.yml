@@ -43,7 +43,8 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          # La mínima que admite el proyecto (Firebase 13 exige Node 24.12 o más).
+          node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
