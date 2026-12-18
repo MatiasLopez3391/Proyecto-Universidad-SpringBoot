@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 476" width="760" height="476" role="img" aria-label="Notación de Elmasri y Navathe usada en las cuatro vistas">
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11.5px;fill:#1f1f1f}
+.t{font-size:15px;font-weight:600}.s{fill:#5f5e5a}
+.m{text-anchor:middle}.n{font-size:12.5px;font-weight:600;text-anchor:middle}.q{fill:#5f5e5a}
+.v{font-size:10.5px;font-weight:600;text-anchor:middle}.c{font-size:12px;font-weight:600}
+.l{fill:none;stroke:#9a978d;stroke-width:1.1}
+rect,polygon{fill:none;stroke:#9a978d;stroke-width:1.25}rect.g{fill:#ecebe8}
+ellipse{fill:none;stroke:#9a978d;stroke-width:1}.d{stroke-dasharray:4 3}
+line{stroke:#1f1f1f;stroke-width:1}
+</style>
+<rect x="0" y="0" width="100%" height="100%" style="fill:#fff;stroke:none"/>
+<text class="t" x="24" y="30">Notación de Elmasri y Navathe usada en las cuatro vistas</text>
+<text class="s" x="24" y="50">Basada en la de Chen (1976), como la presenta el capítulo 3 de Fundamentals of Database Systems.</text>
+<rect x="34" y="72" width="100" height="36"/><text class="n" x="84" y="94" style="font-size:12px">Entidad</text>
+<text x="160" y="86" style="font-size:12.5px;font-weight:600">Tipo de entidad</text><text class="s" x="160" y="102">un conjunto de cosas del dominio</text>
+<polygon points="34,152 84,130 134,152 84,174"/><text class="v" x="84" y="156">VERBO</text>
+<text x="160" y="148" style="font-size:12.5px;font-weight:600">Tipo de relación</text><text class="s" x="160" y="164">se lee entre las dos entidades</text>
+<ellipse cx="84" cy="214" rx="42" ry="14"/><text class="m" x="84" y="218">Atributo</text>
+<text x="160" y="210" style="font-size:12.5px;font-weight:600">Atributo simple</text><text class="s" x="160" y="226">un solo valor indivisible</text>
+<ellipse cx="84" cy="276" rx="42" ry="14"/><line x1="77" y1="283" x2="91" y2="283"/><text class="m" x="84" y="280">Id</text>
+<text x="160" y="272" style="font-size:12.5px;font-weight:600">Atributo clave (subrayado)</text><text class="s" x="160" y="288">su valor identifica a cada entidad</text>
+<ellipse class="d" cx="84" cy="338" rx="42" ry="14"/><text class="m" x="84" y="342">Derivado</text>
+<text x="160" y="334" style="font-size:12.5px;font-weight:600">Atributo derivado (punteado)</text><text class="s" x="160" y="350">se calcula a partir de otros datos</text>
+<path class="l" d="M62 401L74 418M106 401L94 418" style="stroke-width:1"/>
+<ellipse cx="54" cy="390" rx="24" ry="12"/><ellipse cx="114" cy="390" rx="24" ry="12"/>
+<text class="m" x="54" y="394" style="font-size:10.5px">Parte</text><text class="m" x="114" y="394" style="font-size:10.5px">Parte</text>
+<ellipse cx="84" cy="432" rx="46" ry="14"/><text class="m" x="84" y="436">Compuesto</text>
+<text x="160" y="414" style="font-size:12.5px;font-weight:600">Atributo compuesto</text><text class="s" x="160" y="430">se divide en atributos más simples</text>
+<rect x="370" y="76" width="40" height="28"/><path class="l" d="M410 90H448"/><polygon points="448,90 470,76 492,90 470,104"/>
+<text x="510" y="86" style="font-size:12.5px;font-weight:600">Participación parcial</text><text class="s" x="510" y="102">puede haber entidades sin relación</text>
+<rect x="370" y="138" width="40" height="28"/><path class="l" d="M410 149.8H451M410 154.2H451"/><polygon points="448,152 470,138 492,152 470,166"/>
+<text x="510" y="148" style="font-size:12.5px;font-weight:600">Participación total (doble)</text><text class="s" x="510" y="164">toda entidad participa</text>
+<rect x="370" y="200" width="40" height="28"/><path class="l" d="M410 214H448"/><polygon points="448,214 470,200 492,214 470,228"/>
+<text class="c m" x="429" y="207">N</text>
+<text x="510" y="210" style="font-size:12.5px;font-weight:600">Razón de cardinalidad</text><text class="s" x="510" y="226">1, N o M junto a cada entidad</text>
+<rect class="g" x="380" y="258" width="100" height="36"/><text class="n q" x="430" y="280" style="font-size:12px">Entidad</text>
+<text x="510" y="272" style="font-size:12.5px;font-weight:600">Entidad de otra vista (gris)</text><text class="s" x="510" y="288">se detalla en su propia vista</text>
+<g style="stroke:#5f5e5a"><rect x="368" y="324" width="40" height="28" style="stroke:#5f5e5a;stroke-width:1"/><rect x="372" y="328" width="32" height="20" style="stroke:#5f5e5a;stroke-width:1"/>
+<polygon points="416,338 436,324 456,338 436,352" style="stroke:#5f5e5a;stroke-width:1"/><polygon points="422,338 436,328.5 450,338 436,347.5" style="stroke:#5f5e5a;stroke-width:1"/>
+<ellipse cx="478" cy="338" rx="16" ry="11" style="stroke:#5f5e5a"/><ellipse cx="478" cy="338" rx="12" ry="7.5" style="stroke:#5f5e5a"/></g>
+<text x="510" y="334" style="font-size:12.5px;font-weight:600">Otros símbolos de la notación</text><text class="s" x="510" y="350">débil, identificadora y</text><text class="s" x="510" y="365">multivaluado: no se usan aquí</text>
+</svg>
